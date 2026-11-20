@@ -1,10 +1,10 @@
 % Artigo do projeto de extensão: priorização e roteirização de empilhadeiras com grafos dinâmicos.
-% Baseado no modelo abnTeX2 (ABNT NBR 6022:2003).
-% Compilar: pdflatex, bibtex, pdflatex, pdflatex (ver latex/README.md).
+% Formato: modelo de artigo da FMM (Times 12 pt, entrelinhas 1,5, margens 3,0/2,5/2,5/2,5 cm)
+% sobre a classe abnTeX2. Compilar: pdflatex, bibtex, pdflatex, pdflatex (ver latex/README.md).
 
 \documentclass[
 	article,
-	11pt,
+	12pt,
 	oneside,
 	a4paper,
 	english,
@@ -15,7 +15,7 @@
 % ---
 % Pacotes
 % ---
-\usepackage{lmodern}
+\usepackage{mathptmx}			% Times (texto e fórmulas), como pede o modelo
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{indentfirst}
@@ -28,9 +28,9 @@
 \usepackage[alf]{abntex2cite}	% Citações padrão ABNT
 
 % ---
-% Dados da capa
+% Dados do documento (usados nos metadados do PDF)
 % ---
-\titulo{Priorização e roteirização de empilhadeiras em centros logísticos com grafos dinâmicos}
+\titulo{Priorização e roteirização de empilhadeiras com grafos dinâmicos}
 \local{Manaus}
 \data{2026}
 % Orientador: aparece logo abaixo das afiliações (ver cabeçalho do artigo).
@@ -57,68 +57,83 @@
 \makeatother
 
 % ---
-% Margens e espaçamentos
+% Margens do modelo: superior 2,5 cm, inferior 2,5 cm, esquerda 3,0 cm, direita 2,5 cm
+% (cabeçalho e rodapé de 1,25 cm do modelo não foram ajustados: o artigo não tem cabeçalho)
 % ---
-\setlrmarginsandblock{3cm}{3cm}{*}
-\setulmarginsandblock{3cm}{3cm}{*}
+\setlrmarginsandblock{3cm}{2.5cm}{*}
+\setulmarginsandblock{2.5cm}{2.5cm}{*}
 \checkandfixthelayout
 \setlength{\parindent}{1.3cm}
 \setlength{\parskip}{0.2cm}
 \SingleSpacing
+
+% ---
+% Títulos do modelo: seção em CAIXA ALTA e negrito; subseção em negrito, só a
+% primeira letra maiúscula; todos em 12 pt e alinhados à esquerda.
+% ---
+\setsecindent{0pt}
+\setsubsecindent{0pt}
+\setsecheadstyle{\normalsize\bfseries\raggedright\MakeUppercase}
+\setsubsecheadstyle{\normalsize\bfseries\raggedright}
+\setsubsubsecheadstyle{\normalsize\bfseries\itshape\raggedright}
+
+% Legendas de figuras e tabelas em 10 pt (\footnotesize no corpo de 12 pt)
+\captionnamefont{\footnotesize\bfseries}
+\captiontitlefont{\footnotesize}
+
+% Título da seção de referências, numerada como no modelo (6 REFERÊNCIAS)
+\addto\captionsbrazil{%
+	\renewcommand{\bibname}{6 REFERÊNCIAS}%
+	\renewcommand{\refname}{6 REFERÊNCIAS}}
 
 \begin{document}
 
 \frenchspacing
 
 % ----------------------------------------------------------
-% ELEMENTOS PRÉ-TEXTUAIS
+% CABEÇALHO (modelo da FMM: logo, título, autores, afiliações)
 % ----------------------------------------------------------
-% Cabeçalho no modelo da instituição: logo, título, autores numerados e afiliações com e-mail.
 % O logo (faculdade_matias_machline.png) deve ficar na mesma pasta deste arquivo.
 \begin{center}
 	\IfFileExists{faculdade_matias_machline.png}{\includegraphics[height=2.4cm]{faculdade_matias_machline.png}\par\vspace{0.8cm}}{}
-	{\bfseries\Large Priorização e roteirização de empilhadeiras em centros logísticos com grafos dinâmicos\par}
+	{\normalsize\bfseries PRIORIZAÇÃO E ROTEIRIZAÇÃO DE EMPILHADEIRAS COM GRAFOS DINÂMICOS\par}
 	\vspace{0.6cm}
-	{\bfseries Márcio Brener Cantuária Santos\textsuperscript{1}, Heitor de Medeiros Santos\textsuperscript{2}\par}
+	{\normalsize\bfseries Márcio Brener Cantuária Santos\textsuperscript{1}, Heitor de Medeiros Santos\textsuperscript{2}\par}
 	\vspace{0.4cm}
-	{\small
+	{\footnotesize
 	\textsuperscript{1}Faculdade Matias Machline (FMM), Manaus-AM, Brasil; \textit{marcio.239781@fmm.org.br}\\
 	\textsuperscript{2}Faculdade Matias Machline (FMM), Manaus-AM, Brasil; \textit{heitor.239834@fmm.org.br}\par}
 	\vspace{0.3cm}
-	{\small Orientador: \orientador\par}
+	{\footnotesize Orientador: \orientador\par}
 \end{center}
-\vspace{0.5cm}
-
-\begin{resumoumacoluna}
- Em centros logísticos, a armazenagem de paletes por empilhadeiras ocorre sem
- priorização das tarefas. Como a empilhadeira precisa parar para posicionar,
- elevar e guardar o palete, o trecho da rua onde ela opera fica bloqueado para
- os demais operadores, o que gera esperas e congestionamento, inclusive para
- materiais de baixo giro. Este trabalho propõe um algoritmo baseado em grafos
- dinâmicos que, a cada evento (nova tarefa, entrada ou saída de empilhadeira em
- uma rua), define a ordem de armazenagem e a rota de cada operador. A prioridade
- de cada tarefa combina o giro do material, a posição de destino e a ocupação
- atual da rua, com pesos ajustáveis, e é limitada por uma regra de precedência
- por profundidade, na qual o material de destino mais fundo é armazenado
- primeiro. Um simulador por passos de tempo compara a ordem de chegada com o
- algoritmo, medindo tempo de espera, distância percorrida e número de
- bloqueios. Trata-se de um protótipo, avaliado apenas por simulação em um
- layout genérico, sem aplicação em um centro logístico real. Os resultados
- preliminares mostram melhora no tempo de ciclo dos materiais de maior giro,
- mas a regra de precedência, isoladamente, não reduziu a espera total por
- bloqueio, o que motiva a previsão de conflitos de saída como próxima etapa.
-
- \vspace{\onelineskip}
-
- \noindent
- \textbf{Palavras-chave}: grafos dinâmicos. empilhadeiras. logística.
- priorização de tarefas. simulação.
-\end{resumoumacoluna}
+\vspace{0.3cm}
 
 % ----------------------------------------------------------
-% ELEMENTOS TEXTUAIS
+% RESUMO E ABSTRACT (10 pt, espaçamento simples, um parágrafo, sem recuo)
+% ----------------------------------------------------------
+\noindent\rule{\textwidth}{0.5pt}\par
+{\footnotesize\SingleSpacing\setlength{\JustifyingParindent}{0pt}\justifying\setlength{\parindent}{0pt}
+\noindent\textbf{RESUMO}\par
+Em centros logísticos, o armazenamento de paletes por empilhadeiras costuma ocorrer sem priorização das tarefas. Como a empilhadeira para para posicionar, elevar e guardar o palete, o trecho da rua fica bloqueado para os demais, gerando espera e congestionamento. Este trabalho propõe um algoritmo baseado em grafos dinâmicos que define a ordem de armazenagem e a rota de cada operador, combinando o giro do material, a posição de destino e a ocupação da rua, com uma regra que armazena primeiro o endereço mais fundo. Um simulador compara a ordem de chegada com o algoritmo em um layout genérico, sem aplicação real. Os resultados preliminares mostram menor tempo de ciclo para os materiais de maior giro, mas a regra de profundidade isolada não reduziu a espera total.\par
+\vspace{\baselineskip}
+\noindent\textbf{Palavras-chave:} grafos dinâmicos, empilhadeiras, logística, priorização de tarefas, simulação.\par}
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.5pt}\par
+{\footnotesize\SingleSpacing\setlength{\JustifyingParindent}{0pt}\justifying\setlength{\parindent}{0pt}
+\begin{otherlanguage*}{english}
+\noindent\textbf{ABSTRACT}\par
+In logistics centers, pallet storage by forklifts usually takes place without task prioritization. Because a forklift stops to position, lift and store the pallet, the aisle section is blocked for the others, causing waiting and congestion. This work proposes an algorithm based on dynamic graphs that defines the storage order and the route of each operator, combining material turnover, destination position and aisle occupancy, with a rule that stores the deepest address first. A simulator compares first-come-first-served order with the algorithm in a generic layout, with no real-world application. Preliminary results show a shorter cycle time for high-turnover materials, but the depth rule alone did not reduce total waiting.\par
+\vspace{\baselineskip}
+\noindent\textbf{Keywords:} dynamic graphs, forklifts, logistics, task prioritization, simulation.\par
+\end{otherlanguage*}}
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.5pt}\par
+
+% ----------------------------------------------------------
+% ELEMENTOS TEXTUAIS (Times 12 pt, justificado, entrelinhas 1,5)
 % ----------------------------------------------------------
 \textual
+\OnehalfSpacing
 
 % Texto do corpo sempre justificado, com o recuo de parágrafo do restante do documento.
 \setlength{\JustifyingParindent}{1.3cm}
@@ -149,46 +164,14 @@ operador. O foco do trabalho é o problema de congestionamento e o algoritmo
 que o trata. O que se apresenta é um protótipo, avaliado por simulação, sem
 aplicação em operação real.
 
-O restante do texto apresenta o problema (Seção~\ref{sec:problema}), os
-objetivos (Seção~\ref{sec:objetivos}), a fundamentação teórica
-(Seção~\ref{sec:teoria}), a metodologia (Seção~\ref{sec:metodologia}), os
-resultados preliminares (Seção~\ref{sec:resultados}) e as considerações finais,
-com limitações e trabalhos futuros (Seção~\ref{sec:consideracoes}).
-
-% ----------------------------------------------------------
-\section{Definição do problema}
-\label{sec:problema}
-% ----------------------------------------------------------
-
-Considera-se um centro logístico com docas de recebimento, uma área de
-recebimento (pulmão) e ruas de armazenagem com racks nos dois lados. Cada rua
-é acessada por um único lado, ou seja, é um beco sem saída, e pertence a um
-depósito, que corresponde a uma categoria de material (por exemplo,
-medicamentos, produtos de higiene e cuidados pessoais, grandes volumes).
-
-Cada material pertence a uma categoria e a uma curva ABC, e possui endereço
-fixo, composto por depósito, rua, posição e nível. A categoria define o
-depósito e a rua; a curva define o nível (curva A no nível mais baixo). Como o
-destino de cada tarefa já é conhecido pelo material, o algoritmo não escolhe
-endereço: ele decide apenas \emph{em que ordem} cada tarefa é executada e
-\emph{por qual rota}.
-
-O bloqueio ocorre da seguinte forma: a empilhadeira parada operando ocupa o
-trecho onde está, e quem precisa passar por ele, para entrar ou para sair,
-espera. Quanto mais alto o nível do endereço, maior o tempo de elevação e,
-portanto, maior o tempo em que a rua fica bloqueada. Duas ou mais operações
-podem estar na mesma rua ao mesmo tempo, desde que quem está parado não
-bloqueie quem ainda precisa passar. Isso impõe uma ordem natural: se a tarefa
-da frente da rua é executada antes da tarefa do fundo, a empilhadeira da frente
-trava o acesso ao fundo; se o fundo é executado primeiro, as duas operações
-coexistem sem espera.
-
-% ----------------------------------------------------------
-\section{Objetivos}
-\label{sec:objetivos}
-% ----------------------------------------------------------
+O restante do texto apresenta a fundamentação teórica
+(Seção~\ref{sec:teoria}), os materiais e métodos
+(Seção~\ref{sec:metodologia}), os resultados e a discussão
+(Seção~\ref{sec:resultados}) e as considerações finais, com limitações e
+trabalhos futuros (Seção~\ref{sec:consideracoes}).
 
 \subsection{Objetivo geral}
+\label{sec:objetivos}
 
 Desenvolver e demonstrar um algoritmo baseado em grafos dinâmicos que defina a
 ordem de prioridade e a rota das tarefas de armazenagem de empilhadeiras,
@@ -302,7 +285,7 @@ combinação é o que o algoritmo proposto busca explorar. Esta síntese se limi
 às fontes consultadas e não pretende ser uma revisão sistemática.
 
 % ----------------------------------------------------------
-\section{Metodologia}
+\section{Materiais e métodos}
 \label{sec:metodologia}
 % ----------------------------------------------------------
 
@@ -323,6 +306,32 @@ as etapas abaixo.
 	\item verificação do funcionamento por testes automatizados;
 	\item execução de cenários e comparação das duas políticas.
 \end{alineas}
+
+\subsection{Descrição do problema e do layout}
+\label{sec:problema}
+
+Considera-se um centro logístico com docas de recebimento, uma área de
+recebimento (pulmão) e ruas de armazenagem com racks nos dois lados. Cada rua
+é acessada por um único lado, ou seja, é um beco sem saída, e pertence a um
+depósito, que corresponde a uma categoria de material (por exemplo,
+medicamentos, produtos de higiene e cuidados pessoais, grandes volumes).
+
+Cada material pertence a uma categoria e a uma curva ABC, e possui endereço
+fixo, composto por depósito, rua, posição e nível. A categoria define o
+depósito e a rua; a curva define o nível (curva A no nível mais baixo). Como o
+destino de cada tarefa já é conhecido pelo material, o algoritmo não escolhe
+endereço: ele decide apenas \emph{em que ordem} cada tarefa é executada e
+\emph{por qual rota}.
+
+O bloqueio ocorre da seguinte forma: a empilhadeira parada operando ocupa o
+trecho onde está, e quem precisa passar por ele, para entrar ou para sair,
+espera. Quanto mais alto o nível do endereço, maior o tempo de elevação e,
+portanto, maior o tempo em que a rua fica bloqueada. Duas ou mais operações
+podem estar na mesma rua ao mesmo tempo, desde que quem está parado não
+bloqueie quem ainda precisa passar. Isso impõe uma ordem natural: se a tarefa
+da frente da rua é executada antes da tarefa do fundo, a empilhadeira da frente
+trava o acesso ao fundo; se o fundo é executado primeiro, as duas operações
+coexistem sem espera.
 
 \subsection{Suposições do modelo}
 
@@ -477,6 +486,7 @@ coletadas estão na Tabela~\ref{tab:metricas}.
 	\centering
 	\caption{Métricas coletadas em cada simulação}
 	\label{tab:metricas}
+	{\footnotesize\SingleSpacing
 	\begin{tabular}{lp{8cm}}
 		\toprule
 		Métrica & Definição \\
@@ -488,7 +498,9 @@ coletadas estão na Tabela~\ref{tab:metricas}.
 		Ciclo médio & média de (instante de guarda $-$ instante de criação) das tarefas \\
 		Ciclo médio, curva A & mesmo cálculo, apenas para tarefas de curva A \\
 		\bottomrule
-	\end{tabular}
+	\end{tabular}\par}
+	\vspace{4pt}
+	{\footnotesize Fonte: Autoria própria, 2026.}
 \end{table}
 
 Os parâmetros adotados são apresentados na Tabela~\ref{tab:parametros}; todos
@@ -498,6 +510,7 @@ são configuráveis.
 	\centering
 	\caption{Parâmetros do layout genérico e da simulação}
 	\label{tab:parametros}
+	{\footnotesize\SingleSpacing
 	\begin{tabular}{lr}
 		\toprule
 		Parâmetro & Valor \\
@@ -514,7 +527,9 @@ são configuráveis.
 		Tarefas por cenário & 24 \\
 		Passo de tempo & 0,5~s \\
 		\bottomrule
-	\end{tabular}
+	\end{tabular}\par}
+	\vspace{4pt}
+	{\footnotesize Fonte: Autoria própria, 2026.}
 \end{table}
 
 \subsection{Verificação e planejamento dos experimentos}
@@ -541,9 +556,11 @@ visualização 3D e a um painel de indicadores. Essas interfaces apenas exibem o
 resultado e não fazem parte da contribuição do trabalho.
 
 % ----------------------------------------------------------
-\section{Resultados preliminares}
+\section{Resultados e discussão}
 \label{sec:resultados}
 % ----------------------------------------------------------
+
+\subsection{Resultados}
 
 Os resultados abaixo correspondem à média de 30 cenários, com 5 operadores e 24
 tarefas por cenário, concentradas principalmente na primeira rua. Os valores
@@ -554,6 +571,7 @@ simulador, e não com dados de uma operação real.
 	\centering
 	\caption{Comparação entre as políticas (média de 30 cenários)}
 	\label{tab:resultados}
+	{\footnotesize\SingleSpacing
 	\begin{tabular}{lccc}
 		\toprule
 		Indicador & Ordem de chegada & Algoritmo & Sem precedência \\
@@ -562,7 +580,9 @@ simulador, e não com dados de uma operação real.
 		Ciclo médio, curva A (s) & 193 & 157 & 98 \\
 		Tempo total (s) & 430 & --- & 446 \\
 		\bottomrule
-	\end{tabular}
+	\end{tabular}\par}
+	\vspace{4pt}
+	{\footnotesize Fonte: Autoria própria, 2026.}
 \end{table}
 
 Com os pesos padrão ($w_1 = w_2 = w_3 = 0{,}5$) e a regra de precedência, o
@@ -578,6 +598,32 @@ espera total: a empilhadeira que armazena no fundo fica presa na saída enquanto
 a da frente ainda está operando. O ganho observado vem da priorização do giro,
 que reduz o tempo de ciclo dos materiais de curva A.
 
+\subsection{Discussão}
+
+A redução do ciclo da curva A com a priorização pelo giro é coerente com a
+ideia, presente em \citeonline{hausman1976}, de que o giro deve orientar as
+decisões do armazém. O contexto, porém, é diferente: aquele estudo trata da
+atribuição de endereços em sistemas automáticos de armazenagem, e aqui o giro
+orienta a ordem das tarefas, com os endereços já fixos. A comparação vale,
+portanto, pelo princípio, e não pelos valores.
+
+O aumento da espera por bloqueio com a regra de profundidade mostra que a
+geometria da rua pesa mais do que a ordem de entrada. Efeito parecido é
+discutido por \citeonline{parikh2009} para corredores de separação de pedidos,
+em que a configuração do corredor influencia o bloqueio entre operadores. A
+situação aqui é outra, porque a rua não tem saída, mas a conclusão geral de que
+a estrutura do corredor importa se mantém.
+
+A espera do operador do fundo, preso na saída pela empilhadeira da frente, tem
+semelhança com os bloqueios mútuos tratados na literatura de veículos guiados
+automaticamente, cuja revisão inclui a resolução de \emph{deadlocks}
+\cite{leanh2006}. Isso sugere que prever o conflito de saída, em vez de apenas
+ordenar a entrada, é um caminho coerente para o algoritmo.
+
+Como a avaliação é feita só por simulação em um layout genérico, essas leituras
+valem para o protótipo e não devem ser generalizadas para uma operação real
+sem validação com dados de campo.
+
 % ----------------------------------------------------------
 \section{Considerações finais}
 \label{sec:consideracoes}
@@ -585,10 +631,11 @@ que reduz o tempo de ciclo dos materiais de curva A.
 
 Este trabalho apresentou um algoritmo de priorização e roteirização de
 empilhadeiras baseado em grafos dinâmicos e uma simulação para compará-lo com a
-ordem de chegada. Os resultados preliminares
-mostram que o critério de giro melhora o ciclo dos materiais de maior prioridade,
-mas que a precedência por profundidade, como foi modelada, não basta para reduzir
-os bloqueios.
+ordem de chegada. A hipótese de que a priorização reduziria a espera por
+bloqueio em relação à ordem de chegada \emph{não se confirmou} nos cenários
+testados. Ela se confirmou apenas em parte: o critério de giro reduziu o ciclo
+dos materiais de maior prioridade, mas a precedência por profundidade, como foi
+modelada, não bastou para reduzir os bloqueios.
 
 \subsection{Limitações}
 
@@ -612,9 +659,10 @@ rotas alternativas no layout, a confirmação do tipo de estrutura de armazenage
 um centro logístico.
 
 % ----------------------------------------------------------
-% REFERÊNCIAS
+% REFERÊNCIAS (10 pt, espaçamento simples)
 % ----------------------------------------------------------
 \postextual
-\bibliography{referencias}
+{\footnotesize\SingleSpacing
+\bibliography{referencias}}
 
 \end{document}
