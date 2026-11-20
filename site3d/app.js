@@ -1,28 +1,53 @@
 (function () {
-  const { LAYOUT, criarCatalogo, gerarTarefas, Simulador, ordemSugerida, noDestino } = window.Rotas;
+  const { LAYOUT, criarCatalogo, gerarTarefas, Simulador, ordemSugerida, noDestino, tempoOperacao } = window.Rotas;
+  const M3 = window.Rotas3D;
   const catalogo = criarCatalogo(LAYOUT);
   const PASSO = 0.25; // s de simulação por passo
-  const COR_CURVA = { A: 0x4cd08a, B: 0xf0b429, C: 0xff7b72 };
+  const COR_CURVA = { A: 0x2fbf71, B: 0xf5b400, C: 0xf0524f };
+  const COR_ESTADO = { esperando: 0xe5484d, operando: 0xf08c00, normal: 0x2f6fed };
   const $ = (id) => document.getElementById(id);
+  const amortecer = (atual, alvo, k) => atual + (alvo - atual) * k;
+  const normalizar = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 
   // ---------- cena ----------
   const cena = new THREE.Scene();
-  cena.background = new THREE.Color(0x1b1f27);
-  // Grupo espelhado em x: com a câmera olhando de frente, R1 fica à esquerda e R4 à direita.
+  const corCeu = M3.lin(0xd5e1ee);
+  cena.background = corCeu;
+  cena.fog = new THREE.Fog(corCeu, 120, 320);
+  // `mundo` é espelhado em x (R1 à esquerda na tela); textos vão em `fixo`, sem espelho (ver modelos.js).
   const mundo = new THREE.Group();
   mundo.scale.x = -1;
-  cena.add(mundo);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+  const fixo = new THREE.Group();
+  cena.add(mundo, fixo);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   $('cena').appendChild(renderer.domElement);
-  cena.add(new THREE.AmbientLight(0xffffff, 0.7));
-  const sol = new THREE.DirectionalLight(0xffffff, 0.6);
-  sol.position.set(20, 40, 10);
-  cena.add(sol);
 
-  // Câmera orbital simples (sem biblioteca extra): arrastar gira, roda aproxima.
+  cena.add(new THREE.HemisphereLight(0xffffff, 0x8d949e, 0.95));
+  const sol = new THREE.DirectionalLight(0xfff3dd, 0.95);
+  sol.position.set(-2, 75, -8);
+  sol.target.position.set(-22, 0, 19);
+  sol.castShadow = true;
+  sol.shadow.mapSize.set(4096, 4096);
+  Object.assign(sol.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 10, far: 160 });
+  sol.shadow.bias = -0.0004;
+  sol.shadow.normalBias = 0.04;
+  cena.add(sol, sol.target);
+
+  // ---------- câmera orbital simples ----------
   const alvo = new THREE.Vector3(-22, 0, 20);
   const orb = { theta: 0.0, phi: 0.95, raio: 58 };
+  const PRESETS = {
+    geral: { theta: 0, phi: 0.95, raio: 58, alvo: [-22, 0, 20] },
+    topo: { theta: 0, phi: 0.2, raio: 72, alvo: [-22, 0, 19] },
+    recebimento: { theta: 0.35, phi: 1.0, raio: 27, alvo: [-22, 0, 5] },
+    corredor: { theta: 0, phi: 1.15, raio: 24, alvo: [-18, 1, 22] },
+  };
+  let meta = null;
   function posicionarCamera() {
     camera.position.set(
       alvo.x + orb.raio * Math.sin(orb.phi) * Math.sin(orb.theta),
@@ -31,18 +56,34 @@
     );
     camera.lookAt(alvo);
   }
+  function irPara(nome) {
+    const p = PRESETS[nome];
+    meta = { theta: p.theta, phi: p.phi, raio: p.raio, alvo: new THREE.Vector3(...p.alvo) };
+    document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('ativo', b.dataset.cam === nome));
+  }
+  function animarCamera() {
+    if (!meta) return;
+    const k = 0.1;
+    orb.theta = amortecer(orb.theta, meta.theta, k);
+    orb.phi = amortecer(orb.phi, meta.phi, k);
+    orb.raio = amortecer(orb.raio, meta.raio, k);
+    alvo.lerp(meta.alvo, k);
+    posicionarCamera();
+    if (Math.abs(orb.raio - meta.raio) < 0.05 && Math.abs(orb.theta - meta.theta) < 0.002 && Math.abs(orb.phi - meta.phi) < 0.002) meta = null;
+  }
   let arrastando = false, ultimoX = 0, ultimoY = 0;
-  renderer.domElement.addEventListener('mousedown', (e) => { arrastando = true; ultimoX = e.clientX; ultimoY = e.clientY; });
+  renderer.domElement.addEventListener('mousedown', (e) => { arrastando = true; meta = null; ultimoX = e.clientX; ultimoY = e.clientY; });
   window.addEventListener('mouseup', () => (arrastando = false));
   window.addEventListener('mousemove', (e) => {
     if (!arrastando) return;
     orb.theta -= (e.clientX - ultimoX) * 0.006;
-    orb.phi = Math.min(1.5, Math.max(0.2, orb.phi - (e.clientY - ultimoY) * 0.006));
+    orb.phi = Math.min(1.45, Math.max(0.15, orb.phi - (e.clientY - ultimoY) * 0.006));
     ultimoX = e.clientX; ultimoY = e.clientY;
     posicionarCamera();
   });
   renderer.domElement.addEventListener('wheel', (e) => {
-    orb.raio = Math.min(120, Math.max(15, orb.raio + e.deltaY * 0.05));
+    meta = null;
+    orb.raio = Math.min(120, Math.max(12, orb.raio + e.deltaY * 0.05));
     posicionarCamera();
     e.preventDefault();
   }, { passive: false });
@@ -53,80 +94,9 @@
   }
   window.addEventListener('resize', redimensionar);
 
-  const cacheRotulos = {};
-  function rotulo(texto, escala = 3, cor = '#ffffff') {
-    const chave = texto + cor;
-    if (!cacheRotulos[chave]) {
-      const c = document.createElement('canvas');
-      c.width = 340; c.height = 96;
-      const g = c.getContext('2d');
-      g.fillStyle = 'rgba(0,0,0,.55)';
-      g.fillRect(0, 0, 340, 96);
-      g.fillStyle = cor; g.font = 'bold 36px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(texto, 170, 50);
-      cacheRotulos[chave] = new THREE.CanvasTexture(c);
-    }
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cacheRotulos[chave], depthTest: false }));
-    s.scale.set(escala, escala * 0.28, 1);
-    return s;
-  }
-
-  const caixa = (l, a, p, cor, opacidade = 1) => {
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(l, a, p),
-      new THREE.MeshLambertMaterial({ color: cor, transparent: opacidade < 1, opacity: opacidade })
-    );
-    return m;
-  };
-
   // ---------- layout estático ----------
-  (function construirLayout() {
-    const piso = caixa(52, 0.2, 52, 0x262c38);
-    piso.position.set(22, -0.1, 24);
-    mundo.add(piso);
-
-    const rec = caixa(16, 0.1, 7, 0x3a4a66);
-    rec.position.set(LAYOUT.recebimento.x, 0.05, LAYOUT.recebimento.z + 1);
-    mundo.add(rec);
-    const lr = rotulo('RECEBIMENTO', 7);
-    lr.position.set(LAYOUT.recebimento.x, 3, LAYOUT.recebimento.z + 4);
-    mundo.add(lr);
-    [-6, 0, 6].forEach((dx, i) => {
-      const doca = caixa(3.5, 2.5, 1, 0x56627a);
-      doca.position.set(LAYOUT.recebimento.x + dx, 1.25, -3);
-      mundo.add(doca);
-      const l = rotulo('D' + (i + 1), 2);
-      l.position.set(LAYOUT.recebimento.x + dx, 3.6, -3);
-      mundo.add(l);
-    });
-
-    const t1 = caixa(30, 0.1, 3, 0x30384a);
-    t1.position.set(22, 0.05, LAYOUT.travessaZ);
-    mundo.add(t1);
-    const lt = rotulo('T1', 2);
-    lt.position.set(3, 1.5, LAYOUT.travessaZ);
-    mundo.add(lt);
-
-    const fundoZ = LAYOUT.ruaInicioZ + (LAYOUT.posicoesPorRua - 1) * LAYOUT.passoPosicao;
-    for (const rua of LAYOUT.ruas) {
-      const corredor = caixa(2.6, 0.1, fundoZ - LAYOUT.ruaInicioZ + 4, 0x30384a);
-      corredor.position.set(rua.x, 0.05, (LAYOUT.ruaInicioZ - 1.5 + fundoZ + 1.5) / 2);
-      mundo.add(corredor);
-      const l = rotulo(rua.id + ' ' + rua.deposito, 7.5);
-      l.position.set(rua.x, 3.2, LAYOUT.ruaInicioZ - 2.5);
-      mundo.add(l);
-      // racks dos dois lados, um bloco por nível (altura cresce com o nível)
-      for (const lado of [-1, 1]) {
-        for (let p = 1; p <= LAYOUT.posicoesPorRua; p++) {
-          for (let n = 1; n <= 3; n++) {
-            const rack = caixa(2, 1.15, LAYOUT.passoPosicao - 0.3, 0x44506a, 0.35);
-            rack.position.set(rua.x + lado * 2.4, (n - 1) * 1.3 + 0.7, LAYOUT.ruaInicioZ + (p - 1) * LAYOUT.passoPosicao);
-            mundo.add(rack);
-          }
-        }
-      }
-    }
-  })();
+  M3.criarGalpao(LAYOUT, mundo, fixo);
+  M3.criarRacks(LAYOUT, mundo, fixo);
 
   // ---------- estado da simulação ----------
   let sim = null;
@@ -139,11 +109,12 @@
   let guardadasMostradas = 0;
   let assinaturaFila = '';
 
+  // posição do palete no endereço (y = base do palete, sobre a viga do nível)
   const posEndereco = (e) => {
     const rua = LAYOUT.ruas.find((r) => r.id === e.rua);
     return {
       x: rua.x + (e.lado === 'E' ? -1 : 1) * 2.4,
-      y: (e.nivel - 1) * 1.3 + 0.7,
+      y: M3.alturaNivel(e.nivel),
       z: LAYOUT.ruaInicioZ + (e.posicao - 1) * LAYOUT.passoPosicao,
     };
   };
@@ -167,45 +138,72 @@
     grupoFila.clear();
     viewOps.forEach((v) => mundo.remove(v.grupo));
     viewOps = sim.ops.map((op) => {
-      const grupo = new THREE.Group();
-      const corpo = caixa(1.6, 1, 2.2, 0x3b82f6);
-      corpo.position.y = 0.6;
-      const mastro = caixa(1.2, 2.2, 0.2, 0x222222);
-      mastro.position.set(0, 1.1, 1.2);
-      const carga = caixa(1.2, 0.8, 1.2, 0xffffff);
-      carga.position.set(0, 0.6, 1.9);
-      const l = rotulo(String(op.id + 1), 2.4);
-      l.position.y = 3;
-      grupo.add(corpo, mastro, carga, l);
-      mundo.add(grupo);
-      return { grupo, corpo, carga };
+      const f = M3.criarEmpilhadeira(COR_CURVA);
+      const rot = M3.etiqueta(String(op.id + 1), 0.95, { redonda: true, bg: 'rgba(20,30,50,.9)' });
+      rot.position.y = 3.1;
+      f.grupo.add(rot);
+      // palete "já colocado no rack" durante o final da operação
+      const colocados = {};
+      Object.keys(COR_CURVA).forEach((k) => { const p = M3.criarPalete(COR_CURVA[k]); p.visible = false; mundo.add(p); colocados[k] = p; });
+      mundo.add(f.grupo);
+      return Object.assign(f, { alt: 0.2, giro: 0, ext: 0, colocados });
     });
   }
 
-  function atualizarCena() {
+  function atualizarCena(dtSim, t) {
+    const k = 1 - Math.exp(-Math.min(dtSim, 2) * 0.9);
     sim.ops.forEach((op, i) => {
       const v = viewOps[i];
-      v.grupo.position.set(op.x + (op.estado === 'ocioso' || op.estado === 'pegando' ? (i - sim.ops.length / 2) * 1.5 : 0), 0, op.z);
-      // orientação: de frente para o próximo nó (ou para o fundo da rua quando parado)
+      const parado = op.estado === 'ocioso' || op.estado === 'pegando';
+      v.grupo.position.set(op.x + (parado ? (i - sim.ops.length / 2) * 1.8 : 0), 0, op.z);
+      // orientação: de frente para o próximo nó
       const prox = op.caminho[op.i + 1] && sim.grafo.nos[op.caminho[op.i + 1]];
       if (prox) {
         const a = sim.grafo.nos[op.caminho[op.i]];
         v.grupo.rotation.y = Math.atan2(prox.x - a.x, prox.z - a.z);
       }
-      const levando = op.estado === 'pegando' || op.estado === 'indo' || op.estado === 'operando';
-      v.carga.visible = levando;
-      if (levando) v.carga.material.color.setHex(COR_CURVA[op.tarefa.material.curva]);
-      const cor = op.esperando ? 0xe5484d : op.estado === 'operando' ? 0xf08c00 : 0x3b82f6;
-      v.corpo.material.color.setHex(cor);
+
+      // fases da operação de guardar: gira a torre -> sobe -> estende -> coloca -> recolhe e desce
+      let p = 0, giroAlvo = 0, altAlvo = 0.2, extAlvo = 0;
+      const e = op.tarefa && op.tarefa.endereco;
+      if (op.estado === 'operando' && e) {
+        p = 1 - Math.max(0, op.restante) / tempoOperacao(LAYOUT, op.tarefa);
+        const lado = e.lado === 'E' ? -1 : 1;
+        if (p > 0.04 && p < 0.9) giroAlvo = normalizar(lado * Math.PI / 2 - v.grupo.rotation.y);
+        if (p > 0.1 && p < 0.9) altAlvo = M3.alturaNivel(e.nivel) + 0.03;
+        if (p > 0.35 && p < 0.8) extAlvo = 0.25;
+      }
+      const kk = op.estado === 'operando' ? Math.min(1, k * 2.2) : Math.min(1, k * 1.5);
+      v.giro = amortecer(v.giro, giroAlvo, kk);
+      v.alt = amortecer(v.alt, altAlvo, kk);
+      v.ext = amortecer(v.ext, extAlvo, kk);
+      v.torre.rotation.y = v.giro;
+      v.garfos.position.y = v.alt;
+      v.garfos.position.z = 1.3 + v.ext;
+
+      const emTransporte = op.estado === 'pegando' || op.estado === 'indo' || (op.estado === 'operando' && p < 0.72);
+      Object.keys(v.cargas).forEach((c) => (v.cargas[c].visible = emTransporte && op.tarefa && op.tarefa.material.curva === c));
+      Object.keys(v.colocados).forEach((c) => {
+        const mostra = op.estado === 'operando' && p >= 0.72 && e && op.tarefa.material.curva === c;
+        v.colocados[c].visible = !!mostra;
+        if (mostra) { const q = posEndereco(e); v.colocados[c].position.set(q.x, q.y, q.z); }
+      });
+
+      const estado = op.esperando ? 'esperando' : op.estado === 'operando' ? 'operando' : 'normal';
+      M3.setCor(v.acento, COR_ESTADO[estado]);
+      const piscando = estado === 'normal' ? 0.5 : 0.25 + 0.75 * (Math.sin(t * 9) > 0 ? 1 : 0);
+      M3.setCor(v.farolMat, estado === 'esperando' ? 0xff3b30 : 0xff9500);
+      v.farolMat.emissive.copy(v.farolMat.color);
+      v.farolMat.emissiveIntensity = piscando;
     });
 
     // palete guardado fica no endereço
     while (guardadasMostradas < sim.concluidas.length) {
-      const t = sim.concluidas[guardadasMostradas++];
-      const p = posEndereco(t.endereco);
-      const m = caixa(1.8, 1, 2.4, COR_CURVA[t.material.curva]);
-      m.position.set(p.x, p.y, p.z);
-      grupoGuardados.add(m);
+      const tarefa = sim.concluidas[guardadasMostradas++];
+      const p = posEndereco(tarefa.endereco);
+      const pal = M3.criarPalete(COR_CURVA[tarefa.material.curva]);
+      pal.position.set(p.x, p.y, p.z);
+      grupoGuardados.add(pal);
     }
   }
 
@@ -221,30 +219,35 @@
     grupoFila.clear();
     ordem.forEach((t, k) => {
       const p = posEndereco(t.endereco);
-      const fantasma = caixa(1.9, 1.05, 2.5, COR_CURVA[t.material.curva], 0.45);
+      const fantasma = M3.criarFantasma(COR_CURVA[t.material.curva]);
       fantasma.position.set(p.x, p.y, p.z);
-      const num = rotulo(String(k + 1), 2.2);
-      num.position.set(p.x, p.y + 1.4, p.z);
+      const num = M3.etiqueta(String(k + 1), 1.1, { redonda: true, bg: k === 0 ? '#2f6fed' : 'rgba(20,30,50,.9)' });
+      num.position.set(p.x, p.y + 2.2, p.z);
       grupoFila.add(fantasma, num);
     });
 
     $('filaLista').innerHTML = ordem.length
       ? ordem.map((t, k) =>
-          `<div class="item"><b>${k + 1}.</b><span class="tag ${t.material.curva}">${t.material.curva}</span>` +
-          `${t.material.codigo}<span class="peq">${t.endereco.rua} pos ${t.endereco.posicao} nív ${t.endereco.nivel}</span></div>`
+          `<div class="item${k === 0 ? ' prox' : ''}"><b>${k + 1}</b><span class="tag ${t.material.curva}">${t.material.curva}</span>` +
+          `<span class="cod">${t.material.codigo}</span><span class="peq">${t.endereco.rua} · pos ${t.endereco.posicao} · nív ${t.endereco.nivel}</span></div>`
         ).join('')
-      : 'sem tarefas na fila';
+      : '<span class="peq">sem tarefas na fila</span>';
+    $('filaTotal').textContent = ordem.length;
   }
 
   function atualizarPainel() {
     ['w1', 'w2', 'w3'].forEach((k) => ($(k + 'v').textContent = (+$(k).value).toFixed(2)));
     const m = sim.metricas();
     const esperando = sim.ops.filter((o) => o.esperando).length;
-    $('vivo').innerHTML =
-      `Tempo: ${sim.t.toFixed(0)} s &nbsp; Concluídas: ${m.concluidas}/${sim.totalTarefas}<br>` +
-      `Esperando rua agora: ${esperando} &nbsp; Bloqueios: ${m.bloqueios}<br>` +
-      `Espera total: ${m.esperaBloqueio} s &nbsp; Distância: ${m.distancia} m` +
-      (sim.terminou() ? '<br><b>Fim da simulação</b>' : '');
+    $('kTempo').textContent = sim.t.toFixed(0) + ' s';
+    $('kConc').textContent = m.concluidas + '/' + sim.totalTarefas;
+    $('kEsp').textContent = esperando;
+    $('kEsp').classList.toggle('alerta', esperando > 0);
+    $('kBloq').textContent = m.bloqueios;
+    $('kEspTotal').textContent = m.esperaBloqueio + ' s';
+    $('kDist').textContent = m.distancia + ' m';
+    $('barra').style.width = (sim.totalTarefas ? (100 * m.concluidas) / sim.totalTarefas : 0) + '%';
+    $('fim').style.display = sim.terminou() ? 'block' : 'none';
   }
 
   // Roda o mesmo cenário nas duas políticas, sem animação, e compara.
@@ -275,12 +278,22 @@
   $('reiniciar').onclick = novaSimulacao;
   $('pausar').onclick = () => { pausado = !pausado; $('pausar').textContent = pausado ? 'Continuar' : 'Pausar'; };
   $('comparar').onclick = compararPoliticas;
+  document.querySelectorAll('[data-cam]').forEach((b) => (b.onclick = () => irPara(b.dataset.cam)));
   ['politica', 'w1', 'w2', 'w3'].forEach((id) => $(id).addEventListener('input', () => { assinaturaFila = ''; }));
   ['nOps', 'nTarefas', 'semente'].forEach((id) => $(id).addEventListener('change', novaSimulacao));
+  $('filaToggle').onclick = () => { grupoFila.visible = !grupoFila.visible; $('filaToggle').classList.toggle('ativo', grupoFila.visible); };
 
   redimensionar();
   posicionarCamera();
   novaSimulacao();
+  // ?avancar=N adianta a simulação em N segundos (útil para conferir o visual no meio da operação)
+  const avancar = +(new URLSearchParams(location.search).get('avancar') || 0);
+  for (let s = 0; s < avancar; s += PASSO) sim.step(PASSO);
+  const camInicial = new URLSearchParams(location.search).get('cam');
+  if (camInicial && PRESETS[camInicial]) { irPara(camInicial); Object.assign(orb, PRESETS[camInicial]); alvo.set(...PRESETS[camInicial].alvo); meta = null; posicionarCamera(); }
+
+  const seguir = +(new URLSearchParams(location.search).get('seguir') || 0); // depuração: câmera acompanha a empilhadeira N
+  if (seguir) { orb.raio = 12; orb.phi = 1.0; orb.theta = 0.5; }
 
   let ultimo = performance.now();
   let contador = 0;
@@ -288,14 +301,19 @@
     requestAnimationFrame(animar);
     const dtReal = Math.min((agora - ultimo) / 1000, 0.1);
     ultimo = agora;
+    let dtSim = 0;
     if (!pausado) {
-      acumulado += dtReal * +$('velocidade').value;
+      dtSim = dtReal * +$('velocidade').value;
+      acumulado += dtSim;
       while (acumulado >= PASSO) { sim.step(PASSO); acumulado -= PASSO; }
     }
-    atualizarCena();
+    animarCamera();
+    if (seguir && sim.ops[seguir - 1]) { const o = sim.ops[seguir - 1]; alvo.set(-o.x, 1, o.z); posicionarCamera(); }
+    atualizarCena(Math.max(dtSim, dtReal), agora / 1000);
     atualizarFila();
     if (contador++ % 6 === 0) atualizarPainel();
     renderer.render(cena, camera);
   }
   requestAnimationFrame(animar);
+  window.__rotas = { irPara, orb }; // útil para depurar no console
 })();
