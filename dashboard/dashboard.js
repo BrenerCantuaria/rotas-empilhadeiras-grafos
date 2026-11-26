@@ -88,6 +88,23 @@
   ];
   HEROI.un = 'min'; HEROI.f = (v) => min(v);
 
+  // Nome curto e ícone de cada indicador no cartão (o nome completo continua no resumo e na dica).
+  const CURTO = {
+    tempoTotal: 'Tempo para guardar tudo', cicloMedio: 'Tempo médio por palete', cicloA: 'Itens de alto giro',
+    esperaSeg: 'Tempo esperando a rua', bloqueios: 'Paradas por rua ocupada', pctEspera: 'Tempo perdido em espera',
+    distancia: 'Distância percorrida', porHora: 'Paletes por hora',
+  };
+  const ICONES = {
+    tempoTotal: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    cicloMedio: '<circle cx="12" cy="14" r="7"/><path d="M12 14v-4M10 3h4"/>',
+    cicloA: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+    esperaSeg: '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+    bloqueios: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M8 12h8"/>',
+    pctEspera: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    distancia: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
+    porHora: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/>',
+  };
+
   // Variação da operação priorizada em relação à atual, com leitura de "melhor/pior".
   function variacao(ind) {
     const a = dados.chegada[ind.k];
@@ -113,15 +130,24 @@
     return `${textoVar(variacao(ind))} <span class="igual">contra ${ind.f(dados.chegada[ind.k])} ${ind.un} na operação atual</span>`;
   }
 
+  const periodoTxt = () => (estado.visao === 'dia' ? `Dia ${$('dia').value}` : `Média de ${DIAS_MEDIA} dias`);
+
   function renderKpis() {
-    const ph = estado.visao === 'dia' ? `Dia ${$('dia').value}` : `Média de ${DIAS_MEDIA} dias`;
-    $('heroi').innerHTML =
-      `<div class="rotulo">${HEROI.nome} (${ph})</div>` +
-      `<div class="valor">${valorECampo(HEROI)}</div><div class="delta">${linhaDelta(HEROI)}</div>`;
-    $('tiles').innerHTML = KPIS.map((ind) =>
-      `<div class="card tile"><div class="rotulo">${ind.nome}</div><div class="valor">${valorECampo(ind)}</div>` +
-      `<div class="delta">${linhaDelta(ind)}</div><div class="dica">${ind.dica}</div></div>`
+    $('tiles').innerHTML = [HEROI, ...KPIS].map((ind) =>
+      `<div class="stat" title="${ind.nome}${ind.dica ? '. ' + ind.dica : ''}">` +
+      `<div class="cima"><div><div class="rotulo">${CURTO[ind.k]}</div><div class="valor">${valorECampo(ind)}</div></div>` +
+      `<div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[ind.k]}</svg></div></div>` +
+      `<hr><div class="pe">${linhaDelta(ind)}</div></div>`
     ).join('');
+  }
+
+  // Contexto da simulação, mostrado nos chips do topo e no rodapé de cada gráfico.
+  function renderContexto() {
+    const modos = { chegada: 'Operação atual', algoritmo: 'Com priorização', comparar: 'Comparando as duas' };
+    $('chipPeriodo').textContent = periodoTxt();
+    $('chipModo').textContent = modos[estado.modo];
+    const txt = `Simulação: ${periodoTxt().toLowerCase()} · ${dados.total} paletes · ${dados.nOps} empilhadeiras`;
+    document.querySelectorAll('.ctx').forEach((el) => (el.textContent = txt));
   }
 
   // Leitura rápida em frases simples, geradas dos próprios números (inclusive quando piora).
@@ -130,6 +156,7 @@
       $('leitura').innerHTML = `<h2>Leitura rápida</h2><p class="nota">Escolha “Comparar as duas” para ver o que muda com a priorização.</p>`;
       return;
     }
+    const ROTULO = { melhor: 'MELHOR', pior: 'PIOR', igual: 'IGUAL' };
     const itens = [
       [HEROI, 'O dia termina', 'mais cedo', 'mais tarde'],
       [KPIS[1], 'Itens de alto giro ficam guardados', 'mais rápido', 'mais devagar'],
@@ -139,9 +166,9 @@
     const li = itens.map(([ind, inicio, bom, ruim]) => {
       const v = variacao(ind);
       const texto = v.cls === 'igual' ? `${inicio} no mesmo ritmo.` : `${inicio} ${num(Math.abs(v.pct), 0)}% ${v.cls === 'melhor' ? bom : ruim}.`;
-      return `<li><span class="selo ${v.cls}">${v.icone} ${v.rotulo}</span><span>${texto}</span></li>`;
+      return `<li class="t-${v.cls}"><span class="ponto">${v.icone}</span><div><b class="selo ${v.cls}">${ROTULO[v.cls]}</b><span class="txt">${texto}</span></div></li>`;
     }).join('');
-    $('leitura').innerHTML = `<h2>Leitura rápida</h2><p class="nota">Com priorização, em comparação com a operação atual.</p><ul>${li}</ul>`;
+    $('leitura').innerHTML = `<h2>Leitura rápida</h2><p class="nota">Com priorização, em comparação com a operação atual.</p><ul class="linha-tempo">${li}</ul>`;
   }
 
   // ---------- gráficos (SVG) ----------
@@ -173,6 +200,9 @@
     return 100;
   }
 
+  // No modo painel de TV os gráficos crescem com a altura da tela, para ocupar o espaço livre.
+  const alturaGrafico = (base) => (document.body.classList.contains('tv') ? Math.max(base, Math.round(window.innerHeight * 0.5)) : base);
+
   function topoArredondado(x, y, w, h, r) {
     r = Math.min(r, h, w / 2);
     return `M${x},${y + h}L${x},${y + r}Q${x},${y} ${x + r},${y}L${x + w - r},${y}Q${x + w},${y} ${x + w},${y + r}L${x + w},${y + h}Z`;
@@ -186,7 +216,7 @@
     const el = $('gLinha');
     const pols = mostrar();
     legenda('legLinha', pols);
-    const W = Math.max(320, el.clientWidth), H = 280, m = { l: 36, r: 14, t: 12, b: 32 };
+    const W = Math.max(320, el.clientWidth), H = alturaGrafico(280), m = { l: 36, r: 14, t: 12, b: 32 };
     const n = dados.grade.length, xmax = dados.grade[n - 1], ymax = dados.total;
     const x = (s) => m.l + (s / xmax) * (W - m.l - m.r);
     const y = (v) => H - m.b - (v / ymax) * (H - m.t - m.b);
@@ -198,7 +228,7 @@
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/>`;
     for (const p of pols) {
       const d = dados[p.id].curva.map((v, i) => `${i ? 'L' : 'M'}${x(dados.grade[i]).toFixed(1)},${y(v).toFixed(1)}`).join('');
-      s += `<path d="${d}" fill="none" stroke="${p.cor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s += `<path d="${d}" fill="none" stroke="${p.cor}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
     }
     s += `<line id="cruz" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)" style="display:none"/>`;
     for (const p of pols) s += `<circle id="pt_${p.id}" r="4" fill="${p.cor}" stroke="var(--surface)" stroke-width="2" style="display:none"/>`;
@@ -234,7 +264,7 @@
     const el = $('gGiro');
     const pols = mostrar();
     legenda('legGiro', pols);
-    const W = Math.max(320, el.clientWidth), H = 250, m = { l: 36, r: 8, t: 22, b: 44 };
+    const W = Math.max(320, el.clientWidth), H = alturaGrafico(250), m = { l: 36, r: 8, t: 22, b: 44 };
     const cats = ['A', 'B', 'C'];
     const vmax = Math.max(...pols.flatMap((p) => cats.map((c) => dados[p.id].porCurva[c]))) / 60 || 1;
     const py = passoBonito(vmax, 4);
@@ -302,7 +332,7 @@
   }
 
   function renderTudo() {
-    renderKpis(); renderLeitura(); graficoLinha(); graficoGiro(); graficoRua(); renderResumo();
+    renderKpis(); renderContexto(); renderLeitura(); graficoLinha(); graficoGiro(); graficoRua(); renderResumo();
   }
 
   // ---------- controles ----------

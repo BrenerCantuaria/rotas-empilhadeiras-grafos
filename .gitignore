@@ -16,3 +16,9 @@ node_modules/
 *.fdb_latexmk
 *.fls
 latex/main.pdf
+
+# Backend
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
