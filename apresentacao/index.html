@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slotline — Apresentação</title>
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+
+<!-- Símbolo do logo: nó -> linha -> slot aberto (beco sem saída) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="mark" viewBox="0 0 64 32">
+      <path d="M44 4 H60 V28 H44" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M15 16 H52" fill="none" stroke="currentColor" stroke-width="4.5"/>
+      <circle cx="8" cy="16" r="7" style="fill:var(--node,#FFC400)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="palco">
+
+  <!-- ====================== 1 · CAPA ====================== -->
+  <section class="slide s-capa" data-nome="Capa">
+    <svg class="motivo" viewBox="0 0 900 1080" fill="none">
+      <g stroke="#2B3238" stroke-width="3">
+        <path d="M0 760 H900"/>
+        <path d="M250 760 V210"/><path d="M420 760 V420"/><path d="M590 760 V140"/><path d="M760 760 V520"/>
+      </g>
+      <g stroke="#FFC400" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter">
+        <path id="rotaCapa" class="desenha" pathLength="1" d="M0 760 H590 V300"/>
+      </g>
+      <g fill="#14171A" stroke="#3A4148" stroke-width="3">
+        <circle cx="250" cy="760" r="9"/><circle cx="420" cy="760" r="9"/><circle cx="760" cy="760" r="9"/>
+        <circle cx="250" cy="210" r="9"/><circle cx="420" cy="420" r="9"/><circle cx="590" cy="140" r="9"/><circle cx="760" cy="520" r="9"/>
+        <circle cx="250" cy="340" r="9"/><circle cx="250" cy="480" r="9"/><circle cx="250" cy="620" r="9"/>
+        <circle cx="590" cy="220" r="9"/><circle cx="590" cy="450" r="9"/><circle cx="590" cy="600" r="9"/>
+        <circle cx="420" cy="540" r="9"/><circle cx="420" cy="650" r="9"/><circle cx="760" cy="620" r="9"/>
+      </g>
+      <rect x="571" y="281" width="38" height="38" fill="#FFC400" class="slot"/>
+      <circle cx="590" cy="760" r="14" fill="#FFC400"/>
+      <circle r="17" fill="#FFC400"><animateMotion dur="5s" begin="2.2s" repeatCount="indefinite" path="M0 760 H590 V300" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".5 0 .5 1"/></circle>
+      <text x="14" y="810" font-family="Consolas,monospace" font-size="26" fill="#9AA0A6" letter-spacing="4">REC</text>
+      <text x="628" y="304" font-family="Consolas,monospace" font-size="26" fill="#FFC400" letter-spacing="2">R3 · p4</text>
+    </svg>
+
+    <div class="capa-txt">
+      <div class="etiqueta a" style="--d:.1s">Projeto de extensão · Produto de software</div>
+      <div class="marca-grande">
+        <svg class="logo-anim" viewBox="0 0 64 32" overflow="visible">
+          <path class="b-slot" pathLength="1" d="M44 4 H60 V28 H44" fill="none" stroke="#F4F2EC" stroke-width="4.5" stroke-linecap="square"/>
+          <path class="b-linha" pathLength="1" d="M15 16 H52" fill="none" stroke="#F4F2EC" stroke-width="4.5"/>
+          <circle class="b-no" cx="8" cy="16" r="7" fill="#FFC400"/>
+          <circle class="b-ponto" cx="15" cy="16" r="3.4" fill="#FFC400"/>
+        </svg>
+        <div class="palavra" aria-label="slotline">
+          <span class="l" style="--i:0">s</span><span class="l" style="--i:1">l</span><span class="l" style="--i:2">o</span><span class="l" style="--i:3">t</span><span class="l am" style="--i:4">l</span><span class="l am" style="--i:5">i</span><span class="l am" style="--i:6">n</span><span class="l am" style="--i:7">e</span>
+        </div>
+      </div>
+      <div class="tagline a" style="--d:1.9s">Cada palete no seu <b>slot</b>.<br>Cada empilhadeira na sua <b>vez</b>.</div>
+      <div class="subtitulo a" style="--d:2.3s">Rota operacional e ordem de prioridade de empilhadeiras<br>com base em grafos dinâmicos</div>
+      <div class="autor a" style="--d:2.7s"><b>Márcio Brener Cantuária Santos</b> · Engenharia Mecânica · Faculdade Matias Machline</div>
+    </div>
+  </section>
+
+  <!-- ====================== 2 · PROBLEMA ====================== -->
+  <section class="slide s-papel s-problema" data-nome="O problema">
+    <header class="topo"><span class="num">01</span><span class="sec">O problema</span></header>
+    <h1 class="a" style="--d:0s">Cada rua é um <mark>beco sem saída</mark>.</h1>
+    <p class="lead a" style="--d:.15s">Quem para para guardar um palete trava quem ainda precisa passar. E isso se repete o dia inteiro.</p>
+
+    <div class="paineis a" style="--d:.3s">
+      <figure class="painel">
+        <figcaption><span class="tag aco">Hoje</span> Ordem de chegada</figcaption>
+        <div class="cena">
+          <div class="rua"></div><div class="travessa"></div>
+          <div class="slot-fundo"><i></i><i></i></div><div class="slot-frente"><i></i><i></i></div>
+          <span class="rot r-fundo">fundo</span><span class="rot r-frente">frente</span>
+          <div class="fk A" id="lA">A</div><div class="fk B" id="lB">B</div>
+        </div>
+        <div class="espera"><span>Tempo perdido esperando</span><div class="trilho"><div class="fill ruim" id="lEsp"></div></div></div>
+      </figure>
+
+      <figure class="painel">
+        <figcaption><span class="tag am">Slotline</span> Quem vai ao fundo entra primeiro</figcaption>
+        <div class="cena">
+          <div class="rua"></div><div class="travessa"></div>
+          <div class="slot-fundo"><i></i><i></i></div><div class="slot-frente"><i></i><i></i></div>
+          <span class="rot r-fundo">fundo</span><span class="rot r-frente">frente</span>
+          <div class="fk A" id="rA">A</div><div class="fk B" id="rB">B</div>
+        </div>
+        <div class="espera"><span>Tempo perdido esperando</span><div class="trilho"><div class="fill bom" id="rEsp"></div></div></div>
+      </figure>
+    </div>
+
+    <div class="rodape-slide a" style="--d:.5s">
+      <span><i class="pt lar"></i> guardando (bloqueia a rua)</span>
+      <span><i class="pt ver"></i> esperando a rua liberar</span>
+      <span class="nota">Ilustração do princípio. O resultado medido por simulação está no slide de resultados.</span>
+    </div>
+  </section>
+
+  <!-- ====================== 3 · COMO FUNCIONA ====================== -->
+  <section class="slide s-grafite s-como" data-nome="Como funciona">
+    <header class="topo"><span class="num">02</span><span class="sec">Como o Slotline decide</span></header>
+    <h1 class="a" style="--d:0s">Um grafo que <span class="am">se recalcula</span> a cada evento.</h1>
+
+    <div class="formula a" style="--d:.2s">
+      <span class="mono">P(i)</span> <span class="op">=</span>
+      <span class="termo t1"><b>w₁</b>·G(i)</span> <span class="op">+</span>
+      <span class="termo t2"><b>w₂</b>·Pos(i)</span> <span class="op">−</span>
+      <span class="termo t3"><b>w₃</b>·espera</span>
+    </div>
+
+    <div class="termos">
+      <div class="cartao a" style="--d:.45s"><div class="ico">G</div><h3>Giro do material</h3><p>Curva ABC. Item de alto giro sai na frente.</p><div class="mini"><i style="--w:92%"></i></div></div>
+      <div class="cartao a" style="--d:.6s"><div class="ico">Pos</div><h3>Posição do destino</h3><p>Nível e profundidade definem por quanto tempo a rua fica bloqueada.</p><div class="mini"><i style="--w:64%"></i></div></div>
+      <div class="cartao a" style="--d:.75s"><div class="ico">−</div><h3>Penalidade de espera</h3><p>Rua ocupada pesa contra a tarefa naquele instante.</p><div class="mini"><i style="--w:38%"></i></div></div>
+    </div>
+
+    <div class="fluxo a" style="--d:.95s">
+      <svg viewBox="0 0 1600 150" fill="none">
+        <path class="trilha" d="M120 75 H1480" stroke="#3A4148" stroke-width="5"/>
+        <path class="desenha amar" pathLength="1" d="M120 75 H1480" stroke="#FFC400" stroke-width="5"/>
+        <circle cx="120" cy="75" r="22" fill="#FFC400"/><circle cx="800" cy="75" r="22" fill="#14171A" stroke="#FFC400" stroke-width="5"/>
+        <path d="M1458 40 H1500 V110 H1458" stroke="#FFC400" stroke-width="6" stroke-linecap="square"/>
+        <circle r="11" fill="#F4F2EC"><animateMotion dur="3.6s" repeatCount="indefinite" path="M120 75 H1470"/></circle>
+      </svg>
+      <div class="passos">
+        <div><b>1 · Palete chega</b><span>Nova tarefa de armazenagem</span></div>
+        <div><b>2 · Grafo recalcula</b><span>Pesos mudam com a ocupação</span></div>
+        <div><b>3 · Ordem + rota</b><span>Quem vai primeiro e por onde</span></div>
+      </div>
+    </div>
+
+    <div class="regras a" style="--d:1.15s">
+      <span>Só a empilhadeira <b>parada operando</b> bloqueia</span>
+      <span>Em cada rua, <b>o fundo vem primeiro</b></span>
+      <span>Pesos <b>w₁ w₂ w₃</b> ajustáveis ao vivo</span>
+    </div>
+  </section>
+
+  <!-- ====================== 4 · DEMO 3D ====================== -->
+  <section class="slide s-demo" data-nome="Demonstração 3D">
+    <iframe id="quadro3d" title="Gêmeo digital 3D" allow="autoplay" tabindex="-1"></iframe>
+    <div class="vinheta"></div>
+    <header class="topo"><span class="num">03</span><span class="sec">Demonstração · gêmeo digital 3D</span></header>
+    <div class="ao-vivo a" style="--d:.3s"><i></i> Simulação ao vivo · Slotline · 5 empilhadeiras</div>
+    <div class="legenda3d a" style="--d:.5s">
+      <span><i style="background:#2fbf71"></i>Curva A · nível 1</span>
+      <span><i style="background:#f5b400"></i>Curva B · nível 2</span>
+      <span><i style="background:#f0524f"></i>Curva C · nível 3</span>
+    </div>
+    <div class="legenda-cam" id="legendaCam">
+      <div class="cam-txt"><small id="camNum">1 / 6</small><b id="camTitulo">Visão geral</b><span id="camDesc"></span></div>
+      <div class="cam-pontos" id="camPontos"></div>
+    </div>
+  </section>
+
+  <!-- ====================== 5 · RESULTADOS ====================== -->
+  <section class="slide s-grafite s-resultados" data-nome="Resultados">
+    <header class="topo"><span class="num">04</span><span class="sec">Resultados da simulação</span></header>
+    <h1 class="a" style="--d:0s">O que muda <span class="am">com o Slotline?</span></h1>
+    <p class="lead a" style="--d:.1s">Mesmos paletes, mesmo dia, formas diferentes de decidir · média de 30 dias · 5 empilhadeiras · 24 paletes.</p>
+
+    <div class="leg-series a" style="--d:.2s">
+      <span><i class="s0"></i>Operação atual (ordem de chegada)</span>
+      <span><i class="s1"></i>Slotline padrão</span>
+      <span><i class="s2"></i>Slotline com foco no giro</span>
+    </div>
+
+    <div class="res-grade">
+      <div class="minis" id="minis"><div class="carregando">Calculando simulações…</div></div>
+      <div class="lateral">
+        <div class="cartao-grafico a" style="--d:.5s">
+          <h3>Paletes guardados ao longo do dia</h3>
+          <svg id="linhas" viewBox="0 0 700 228"></svg>
+        </div>
+        <div class="leitura a" style="--d:.7s">
+          <h3>Leitura honesta</h3>
+          <ul id="leitura"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="rodape-slide a" style="--d:.9s"><span class="nota">Layout genérico simulado: mostra que o método é coerente, mas não mede o ganho em um centro real.</span></div>
+  </section>
+
+  <!-- ====================== 6 · FECHAMENTO ====================== -->
+  <section class="slide s-amarelo s-fim" data-nome="Próximos passos">
+    <header class="topo"><span class="num">05</span><span class="sec">Próximos passos</span></header>
+    <div class="fim-esq">
+      <h1 class="a" style="--d:0s">Do protótipo para a <span class="sub">operação real</span>.</h1>
+      <ol class="passos-fim">
+        <li class="a" style="--d:.2s"><b>Prever o conflito de saída.</b> A empilhadeira do fundo fica presa quando a da frente ainda opera.</li>
+        <li class="a" style="--d:.35s"><b>Calibrar os pesos</b> w₁, w₂ e w₃ com dados de um centro logístico.</li>
+        <li class="a" style="--d:.5s"><b>Medir o ganho real</b> em operação e levar o painel ao coordenador.</li>
+      </ol>
+      <div class="repo a" style="--d:.7s">github.com/BrenerCantuaria/rotas-empilhadeiras-grafos</div>
+    </div>
+    <div class="fim-dir a" style="--d:.3s">
+      <svg viewBox="0 0 64 32" class="logo-fim" style="--node:#14171A;color:#14171A" overflow="visible"><use href="#mark"/></svg>
+      <div class="palavra-fim">slot<span>line</span></div>
+      <div class="obrigado">Obrigado!</div>
+    </div>
+  </section>
+
+  <!-- ====================== INTERFACE FIXA ====================== -->
+  <div id="wipe"><div class="w1"></div><div class="w2"><svg viewBox="0 0 64 32" style="color:#F4F2EC"><use href="#mark"/></svg></div></div>
+  <div id="progresso"><i></i></div>
+  <div id="contador" class="mono"></div>
+  <button id="auto" title="Modo automático (P)">▶ Automático</button>
+  <nav id="setas"><button id="ant" aria-label="Anterior">‹</button><button id="prox" aria-label="Próximo">›</button></nav>
+</div>
+
+<div id="dica-teclas">← → navegar · P automático · F tela cheia</div>
+
+<script src="../dados/layout.js"></script>
+<script src="../dados/materiais.js"></script>
+<script src="../algoritmo/grafo.js"></script>
+<script src="../algoritmo/prioridade.js"></script>
+<script src="../simulacao/simulador.js"></script>
+<script src="resultados.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>

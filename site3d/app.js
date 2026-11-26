@@ -48,6 +48,7 @@
     corredor: { theta: 0, phi: 1.15, raio: 24, alvo: [-18, 1, 22] },
   };
   let meta = null;
+  let kCam = 0.1;
   function posicionarCamera() {
     camera.position.set(
       alvo.x + orb.raio * Math.sin(orb.phi) * Math.sin(orb.theta),
@@ -63,7 +64,7 @@
   }
   function animarCamera() {
     if (!meta) return;
-    const k = 0.1;
+    const k = kCam;
     orb.theta = amortecer(orb.theta, meta.theta, k);
     orb.phi = amortecer(orb.phi, meta.phi, k);
     orb.raio = amortecer(orb.raio, meta.raio, k);
@@ -295,8 +296,33 @@
   const seguir = +(new URLSearchParams(location.search).get('seguir') || 0); // depuração: câmera acompanha a empilhadeira N
   if (seguir) { orb.raio = 12; orb.phi = 1.0; orb.theta = 0.5; }
 
+  // ---------- modo apresentação: ?tour=1 (sem painéis, câmera em passeio) ----------
+  const URLP = new URLSearchParams(location.search);
+  const tour = URLP.get('tour') === '1';
+  const ROTEIRO = [
+    { theta: 0, phi: 0.95, raio: 58, alvo: [-22, 0, 20], v: 0.05 },
+    { theta: 0.55, phi: 0.75, raio: 44, alvo: [-22, 0, 22], v: 0.04 },
+    { theta: 0.35, phi: 1.0, raio: 27, alvo: [-22, 0, 5], v: 0.03 },
+    { theta: -0.3, phi: 1.2, raio: 22, alvo: [-18, 1, 22], v: -0.04 },
+    { theta: 0, phi: 0.25, raio: 70, alvo: [-22, 0, 19], v: 0.06 },
+    { theta: -0.8, phi: 0.85, raio: 48, alvo: [-22, 0, 20], v: 0.05 },
+  ];
+  let tTour = 0, kf = 0;
+  const kfFixo = URLP.get('kf'); // ?kf=N congela o ângulo N do roteiro (usado para gerar imagens)
+  if (kfFixo !== null) kf = +kfFixo % ROTEIRO.length;
+  if (tour) {
+    document.body.classList.add('tour');
+    kCam = 0.03;
+    if (URLP.get('politica')) $('politica').value = URLP.get('politica');
+    if (URLP.get('vel')) $('velocidade').value = URLP.get('vel');
+    novaSimulacao();
+    const kf0 = ROTEIRO[kf]; Object.assign(orb, kf0); alvo.set(...kf0.alvo); posicionarCamera();
+  }
+  window.addEventListener('message', (e) => { if (e.data === 'reiniciar') { novaSimulacao(); kf = 0; tTour = 0; } });
+
   let ultimo = performance.now();
   let contador = 0;
+  const acumuladoReal = () => performance.now() / 1000;
   function animar(agora) {
     requestAnimationFrame(animar);
     const dtReal = Math.min((agora - ultimo) / 1000, 0.1);
@@ -306,6 +332,13 @@
       dtSim = dtReal * +$('velocidade').value;
       acumulado += dtSim;
       while (acumulado >= PASSO) { sim.step(PASSO); acumulado -= PASSO; }
+    }
+    if (tour) {
+      if (kfFixo === null) tTour += dtReal;
+      if (kfFixo === null && tTour > 7) { tTour = 0; kf = (kf + 1) % ROTEIRO.length; }
+      const f = ROTEIRO[kf];
+      meta = { theta: f.theta + tTour * f.v, phi: f.phi, raio: f.raio - tTour * 0.4, alvo: new THREE.Vector3(...f.alvo) };
+      if (kfFixo === null && sim.terminou()) { if (!sim.__fimEm) sim.__fimEm = acumuladoReal(); else if (acumuladoReal() - sim.__fimEm > 4) novaSimulacao(); }
     }
     animarCamera();
     if (seguir && sim.ops[seguir - 1]) { const o = sim.ops[seguir - 1]; alvo.set(-o.x, 1, o.z); posicionarCamera(); }
