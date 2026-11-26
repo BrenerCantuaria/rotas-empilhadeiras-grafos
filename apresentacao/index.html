@@ -22,7 +22,7 @@
 <div id="palco">
 
   <!-- ====================== 1 · CAPA ====================== -->
-  <section class="slide s-capa" data-nome="Capa">
+  <section class="slide s-capa" data-nome="Capa" data-id="capa">
     <svg class="motivo" viewBox="0 0 900 1080" fill="none">
       <g stroke="#2B3238" stroke-width="3">
         <path d="M0 760 H900"/>
@@ -65,7 +65,7 @@
   </section>
 
   <!-- ====================== 2 · PROBLEMA ====================== -->
-  <section class="slide s-papel s-problema" data-nome="O problema">
+  <section class="slide s-papel s-problema" data-nome="O problema" data-id="problema">
     <header class="topo"><span class="num">01</span><span class="sec">O problema</span></header>
     <h1 class="a" style="--d:0s">Cada rua é um <mark>beco sem saída</mark>.</h1>
     <p class="lead a" style="--d:.15s">Quem para para guardar um palete trava quem ainda precisa passar. E isso se repete o dia inteiro.</p>
@@ -101,9 +101,28 @@
     </div>
   </section>
 
+
+  <!-- ====================== O PROBLEMA EM NÚMEROS ====================== -->
+  <section class="slide s-grafite s-numeros" data-id="numeros">
+    <header class="topo"><span class="num">02</span><span class="sec">O problema em números</span></header>
+    <h1 class="a" style="--d:0s">Esperar custa <span class="am">tempo de verdade</span>.</h1>
+    <p class="lead a" id="pnLead" style="--d:.1s">Operação atual, por ordem de chegada · calculando…</p>
+
+    <div class="stats a" style="--d:.25s">
+      <div class="stat"><div class="v"><span id="pnEspera">–</span><small>min</small></div><div class="r">perdidos esperando a rua liberar<br><em>soma dos <span id="pnNOps">5</span> operadores, por dia</em></div></div>
+      <div class="stat"><div class="v"><span id="pnBloq">–</span><small>paradas</small></div><div class="r">por rua ocupada<br><em>por dia</em></div></div>
+      <div class="stat"><div class="v"><span id="pnPct">–</span><small>%</small></div><div class="r">do tempo dos operadores<br><em>passa em espera</em></div></div>
+    </div>
+    <div class="explica a" style="--d:.45s">
+      <b>Por que acontece:</b> a rua é um beco sem saída. Enquanto uma empilhadeira posiciona, eleva e guarda, o trecho fica bloqueado. No cenário, metade das tarefas vai para a R1 (Medicamentos), e é lá que a fila aparece. <span id="pnSaz"></span>
+    </div>
+    <div class="ruas-card a" style="--d:.4s"><h3>Onde a espera se concentra</h3><div id="pnRuas"></div><p>Minutos de espera por dia, por rua</p></div>
+    <div class="rodape-slide a" style="--d:.8s"><span class="nota">Números do simulador do projeto, em layout genérico. Não são medições de um centro logístico real.</span></div>
+  </section>
+
   <!-- ====================== 3 · COMO FUNCIONA ====================== -->
-  <section class="slide s-grafite s-como" data-nome="Como funciona">
-    <header class="topo"><span class="num">02</span><span class="sec">Como o Slotline decide</span></header>
+  <section class="slide s-grafite s-como" data-nome="Como funciona" data-id="como">
+    <header class="topo"><span class="num">03</span><span class="sec">Como o Slotline decide</span></header>
     <h1 class="a" style="--d:0s">Um grafo que <span class="am">se recalcula</span> a cada evento.</h1>
 
     <div class="formula a" style="--d:.2s">
@@ -141,11 +160,118 @@
     </div>
   </section>
 
+
+  <!-- ====================== ARQUITETURA ====================== -->
+  <section class="slide s-grafite s-tec" data-id="arquitetura">
+    <header class="topo"><span class="num">04</span><span class="sec">Arquitetura · integração proposta</span></header>
+    <h1 class="a" style="--d:0s">Da fonte de dados à <span class="am">rota na empilhadeira</span>.</h1>
+    <svg id="arq" class="diagrama a" style="--d:.2s" viewBox="0 0 1680 620">
+      <defs><marker id="ponta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6B7076"/></marker>
+            <marker id="pontaR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F0524F"/></marker></defs>
+      <g class="links" fill="none" stroke="#4B545C" stroke-width="4" marker-end="url(#ponta)">
+        <path id="a1" d="M290,100 C345,100 335,250 386,250"/>
+        <path id="a2" d="M290,250 H386"/>
+        <path id="a3" d="M290,400 C345,400 335,250 386,250"/>
+        <path id="a4" d="M602,250 H696"/>
+        <path id="a5" d="M1042,250 H1116"/>
+        <path id="a6" d="M1372,250 C1405,250 1405,95 1436,95"/>
+        <path id="a7" d="M1372,250 H1436"/>
+        <path id="a8" d="M1372,250 C1405,250 1405,405 1436,405"/>
+      </g>
+      <path id="afb" class="retorno-linha" d="M1560,516 V586 H495 V346" fill="none" stroke="#F0524F" stroke-width="4" stroke-dasharray="12 9" marker-end="url(#pontaR)"/>
+      <text class="rot-fb" x="1040" y="570" text-anchor="middle">novo evento (empilhadeira entra ou sai da rua) → o grafo recalcula</text>
+
+      <g class="nd"><rect class="tag-ex" x="0" y="4" width="290" height="30" rx="3"/><text class="tag-tx ex" x="145" y="25">HOJE: GERADOR DE CENÁRIOS</text>
+        <g class="src"><rect class="box pv" x="0" y="40" width="290" height="120" rx="6"/><text class="t1" x="26" y="94">SAP</text><text class="t2" x="26" y="130">ERP</text></g>
+        <g class="src"><rect class="box pv" x="0" y="190" width="290" height="120" rx="6"/><text class="t1" x="26" y="244">Databricks</text><text class="t2" x="26" y="280">plataforma de dados</text></g>
+        <g class="src"><rect class="box pv" x="0" y="340" width="290" height="120" rx="6"/><text class="t1" x="26" y="394">TOTVS</text><text class="t2" x="26" y="430">ERP</text></g>
+        <text class="nota-svg" x="0" y="496">Hoje os dados vêm de um gerador</text><text class="nota-svg" x="0" y="522">com semente (dados/materiais.js)</text>
+      </g>
+      <g class="nd"><rect class="tag-pv" x="388" y="124" width="116" height="30" rx="3"/><text class="tag-tx pv" x="446" y="145">PREVISTO</text>
+        <rect class="box pv" x="388" y="160" width="214" height="180" rx="6"/><text class="t1" x="414" y="228">API</text><text class="t2" x="414" y="264">recebe tarefas</text><text class="t2" x="414" y="290">e cadastros</text></g>
+      <g class="nd" id="srv"><rect class="tag-ex" x="698" y="54" width="214" height="30" rx="3"/><text class="tag-tx ex" x="805" y="75">EXISTE NO PROTÓTIPO</text>
+        <rect class="box ex" x="698" y="90" width="344" height="320" rx="6"/><text class="t1" x="724" y="138">Servidor</text><text class="t2" x="724" y="170">executa o algoritmo</text>
+        <g class="chip c1"><rect x="724" y="196" width="292" height="56" rx="4"/><text x="744" y="232">Grafo dinâmico</text></g>
+        <g class="chip c2"><rect x="724" y="262" width="292" height="56" rx="4"/><text x="744" y="298">Prioridade P(i)</text></g>
+        <g class="chip c3"><rect x="724" y="328" width="292" height="56" rx="4"/><text x="744" y="364">Menor caminho</text></g></g>
+      <g class="nd"><rect class="tag-pv" x="1120" y="84" width="116" height="30" rx="3"/><text class="tag-tx pv" x="1178" y="105">PREVISTO</text>
+        <path class="box pv" d="M1120,180 V320 A125,28 0 0 0 1370,320 V180 Z"/><ellipse class="box pv" cx="1245" cy="180" rx="125" ry="28"/>
+        <text class="t1c" x="1245" y="250" text-anchor="middle">Banco de dados</text><text class="t2c" x="1245" y="282" text-anchor="middle">ordem, rotas, histórico</text></g>
+      <g class="nd"><rect class="tag-ex" x="1440" y="2" width="214" height="30" rx="3"/><text class="tag-tx ex" x="1547" y="23">EXISTE NO PROTÓTIPO</text>
+        <g class="out"><rect class="box ex" x="1440" y="38" width="240" height="116" rx="6"/><text class="t1s" x="1460" y="84">Ordem de</text><text class="t1s" x="1460" y="114">prioridade</text><text class="t2" x="1460" y="142">lista numerada</text></g>
+        <g class="out"><rect class="box ex" x="1440" y="192" width="240" height="116" rx="6"/><text class="t1s" x="1460" y="238">Rota por</text><text class="t1s" x="1460" y="268">empilhadeira</text><text class="t2" x="1460" y="296">menor caminho</text></g>
+        <g class="out"><rect class="box ex" x="1440" y="346" width="240" height="116" rx="6"/><text class="t1s" x="1460" y="392">Painel e</text><text class="t1s" x="1460" y="422">gêmeo 3D</text><text class="t2" x="1460" y="450">para o coordenador</text></g></g>
+    </svg>
+    <div class="rodape-slide a" style="--d:.9s">
+      <span><i class="leg ex"></i> amarelo: já existe no protótipo</span>
+      <span><i class="leg pv"></i> tracejado: integração prevista, ainda não construída</span>
+    </div>
+  </section>
+
+  <!-- ====================== FLUXO DE DADOS ====================== -->
+  <section class="slide s-grafite s-tec s-fluxo" data-id="fluxo">
+    <header class="topo"><span class="num">05</span><span class="sec">Fluxo de dados</span></header>
+    <h1 class="a" style="--d:0s">Entrada, <span class="am">processamento</span> e saída.</h1>
+    <div class="colunas a" style="--d:.2s">
+      <div class="col" id="cEnt"><h3><i>1</i>Entrada</h3>
+        <div class="it"><b>Layout</b><span>ruas R1–R4, posições, 2 m/s</span></div>
+        <div class="it"><b>Catálogo</b><span>material, categoria, curva ABC, endereço fixo</span></div>
+        <div class="it"><b>Tarefas</b><span>material, doca de origem, hora</span></div>
+        <div class="it"><b>Estado ao vivo</b><span>quem está parado operando</span></div>
+        <div class="it"><b>Pesos</b><span>w₁ giro · w₂ posição · w₃ espera</span></div>
+      </div>
+      <div class="seta-col"><i></i></div>
+      <div class="col dest" id="cProc"><h3><i>2</i>Processamento</h3>
+        <div class="it"><b>Monta o grafo</b><span>nós REC, T1 e R#_posição</span></div>
+        <div class="it"><b>Pesa as arestas</b><span>trecho ocupado custa mais</span></div>
+        <div class="it"><b>Libera as elegíveis</b><span>em cada rua, o fundo primeiro</span></div>
+        <div class="it"><b>Calcula P(i)</b><span>w₁·G(i) + w₂·Pos(i) − w₃·espera</span></div>
+        <div class="it"><b>Escolhe e roteia</b><span>maior P + menor caminho (Dijkstra)</span></div>
+      </div>
+      <div class="seta-col"><i></i></div>
+      <div class="col" id="cSai"><h3><i>3</i>Saída</h3>
+        <div class="it"><b>Ordem sugerida</b><span>lista numerada de tarefas</span></div>
+        <div class="it"><b>Rota</b><span>caminho de cada empilhadeira</span></div>
+        <div class="it"><b>Métricas</b><span>espera, bloqueios, distância, ciclo</span></div>
+        <div class="it"><b>Telas</b><span>gêmeo 3D e painel do coordenador</span></div>
+      </div>
+    </div>
+    <div class="retorno a" style="--d:.5s" id="retorno"><span>Novo evento: palete chega, empilhadeira entra ou sai da rua</span><b>volta à entrada e o grafo recalcula</b></div>
+  </section>
+
+  <!-- ====================== MÓDULOS ====================== -->
+  <section class="slide s-grafite s-tec" data-id="modulos">
+    <header class="topo"><span class="num">06</span><span class="sec">Módulos do código</span></header>
+    <h1 class="a" style="--d:0s">Como os módulos <span class="am">conversam</span>.</h1>
+    <svg id="mod" class="diagrama a" style="--d:.2s" viewBox="0 0 1680 610">
+      <defs><marker id="pontaM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6B7076"/></marker></defs>
+      <g class="links" fill="none" stroke="#4B545C" stroke-width="4" marker-end="url(#pontaM)">
+        <path id="m1" d="M290,330 C322,330 312,100 343,100"/>
+        <path id="m2" d="M290,330 H343"/>
+        <path id="m3" d="M635,330 H688"/>
+        <path id="m4" d="M980,330 H1033"/>
+        <path id="m5" d="M490,432 C490,545 1180,545 1180,436"/>
+        <path id="m6" d="M635,100 H1525 V228"/>
+        <path id="m7" d="M1325,330 H1378"/>
+      </g>
+      <text class="rot-m" x="1080" y="82" text-anchor="middle">tarefas + catálogo</text>
+      <text class="rot-m" x="835" y="578" text-anchor="middle">construirGrafo · menorCaminho</text>
+
+      <g class="nd"><rect class="box ex" x="0" y="230" width="290" height="200" rx="6"/><text class="pasta" x="22" y="262">dados/</text><text class="arq" x="22" y="300">layout.js</text><text class="ds" x="22" y="340">LAYOUT:</text><text class="ds" x="22" y="368">ruas, posições, tempos</text><text class="ds" x="22" y="396">alimenta tudo</text></g>
+      <g class="nd"><rect class="box ex" x="345" y="0" width="290" height="200" rx="6"/><text class="pasta" x="367" y="32">dados/</text><text class="arq" x="367" y="70">materiais.js</text><text class="ds" x="367" y="110">criarCatalogo</text><text class="ds" x="367" y="138">gerarTarefas (semente)</text><text class="ds" x="367" y="166">→ tarefas do dia</text></g>
+      <g class="nd"><rect class="box ex" x="345" y="230" width="290" height="200" rx="6"/><text class="pasta" x="367" y="262">algoritmo/</text><text class="arq" x="367" y="300">grafo.js</text><text class="ds" x="367" y="340">construirGrafo</text><text class="ds" x="367" y="368">menorCaminho (Dijkstra)</text><text class="ds" x="367" y="396">peso = ocupação</text></g>
+      <g class="nd"><rect class="box ex" x="690" y="230" width="290" height="200" rx="6"/><text class="pasta" x="712" y="262">algoritmo/</text><text class="arq" x="712" y="300">prioridade.js</text><text class="ds" x="712" y="340">pontuar → P(i)</text><text class="ds" x="712" y="368">elegiveis → fundo 1º</text><text class="ds" x="712" y="396">escolherTarefa</text></g>
+      <g class="nd"><rect class="box ex" x="1035" y="230" width="290" height="200" rx="6"/><text class="pasta" x="1057" y="262">simulacao/</text><text class="arq" x="1057" y="300">simulador.js</text><text class="ds" x="1057" y="340">Simulador (passos)</text><text class="ds" x="1057" y="368">N operadores</text><text class="ds" x="1057" y="396">metricas()</text></g>
+      <g class="nd"><rect class="box ex" x="1380" y="230" width="290" height="200" rx="6"/><text class="pasta" x="1402" y="262">site3d · dashboard</text><text class="arq" x="1402" y="300">Telas e testes</text><text class="ds" x="1402" y="340">chamam o Simulador</text><text class="ds" x="1402" y="368">mostram ordem, rota</text><text class="ds" x="1402" y="396">e métricas</text></g>
+    </svg>
+    <div class="rodape-slide a" style="--d:.9s"><span class="nota" style="margin-left:0;text-align:left">JavaScript puro, sem build. Cada módulo exporta no Node e no navegador, então os mesmos arquivos rodam nos testes, no 3D e no painel.</span></div>
+  </section>
+
   <!-- ====================== 4 · DEMO 3D ====================== -->
-  <section class="slide s-demo" data-nome="Demonstração 3D">
+  <section class="slide s-demo" data-nome="Demonstração 3D" data-id="demo">
     <iframe id="quadro3d" title="Gêmeo digital 3D" allow="autoplay" tabindex="-1"></iframe>
     <div class="vinheta"></div>
-    <header class="topo"><span class="num">03</span><span class="sec">Demonstração · gêmeo digital 3D</span></header>
+    <header class="topo"><span class="num">07</span><span class="sec">Demonstração · gêmeo digital 3D</span></header>
     <div class="ao-vivo a" style="--d:.3s"><i></i> Simulação ao vivo · Slotline · 5 empilhadeiras</div>
     <div class="legenda3d a" style="--d:.5s">
       <span><i style="background:#2fbf71"></i>Curva A · nível 1</span>
@@ -159,10 +285,11 @@
   </section>
 
   <!-- ====================== 5 · RESULTADOS ====================== -->
-  <section class="slide s-grafite s-resultados" data-nome="Resultados">
-    <header class="topo"><span class="num">04</span><span class="sec">Resultados da simulação</span></header>
+  <section class="slide s-grafite s-resultados" data-nome="Resultados" data-id="resultados">
+    <header class="topo"><span class="num">08</span><span class="sec">Resultados da simulação</span></header>
     <h1 class="a" style="--d:0s">O que muda <span class="am">com o Slotline?</span></h1>
-    <p class="lead a" style="--d:.1s">Mesmos paletes, mesmo dia, formas diferentes de decidir · média de 30 dias · 5 empilhadeiras · 24 paletes.</p>
+    <p class="lead a" id="resLead" style="--d:.1s">Mesmos paletes, mesmo dia, formas diferentes de decidir.</p>
+    <div class="cen-botoes a" id="cenBotoes" style="--d:.15s"></div>
 
     <div class="leg-series a" style="--d:.2s">
       <span><i class="s0"></i>Operação atual (ordem de chegada)</span>
@@ -187,8 +314,8 @@
   </section>
 
   <!-- ====================== 6 · FECHAMENTO ====================== -->
-  <section class="slide s-amarelo s-fim" data-nome="Próximos passos">
-    <header class="topo"><span class="num">05</span><span class="sec">Próximos passos</span></header>
+  <section class="slide s-amarelo s-fim" data-nome="Próximos passos" data-id="fim">
+    <header class="topo"><span class="num">09</span><span class="sec">Próximos passos</span></header>
     <div class="fim-esq">
       <h1 class="a" style="--d:0s">Do protótipo para a <span class="sub">operação real</span>.</h1>
       <ol class="passos-fim">
@@ -220,7 +347,11 @@
 <script src="../algoritmo/grafo.js"></script>
 <script src="../algoritmo/prioridade.js"></script>
 <script src="../simulacao/simulador.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="cenarios.js"></script>
+<script src="resultados_dados.js"></script>
 <script src="resultados.js"></script>
+<script src="tecnico.js"></script>
 <script src="deck.js"></script>
 </body>
 </html>

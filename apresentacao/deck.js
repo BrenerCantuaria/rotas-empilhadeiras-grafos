@@ -4,7 +4,8 @@
   const palco = $('palco');
   const slides = [...document.querySelectorAll('.slide')];
   const wipe = $('wipe');
-  const DURACAO_AUTO = [14, 22, 20, 44, 30, 16]; // segundos por slide no modo automático
+  const DURACAO = { capa: 14, problema: 20, numeros: 22, como: 20, arquitetura: 36, fluxo: 30, modulos: 30, demo: 44, resultados: 30, fim: 16 }; // s por slide no modo automático
+  const idDe = (i) => slides[i].dataset.id;
   let atual = -1, travado = false, auto = false, tAuto = null;
 
   // ---------- escala do palco ----------
@@ -43,22 +44,29 @@
 
   // ---------- ganchos por slide ----------
   const entrar = {
-    3() { quadro.src = '../site3d/index.html?tour=1&politica=algoritmo&vel=8'; mostrarCam(0); },
-    4() { window.ResultadosSlide.animar(); },
+    numeros() { window.ResultadosSlide.animarProblema(); },
+    arquitetura() { window.Tecnico.entrar('arquitetura'); },
+    fluxo() { window.Tecnico.entrar('fluxo'); },
+    modulos() { window.Tecnico.entrar('modulos'); },
+    demo() { quadro.src = '../site3d/index.html?tour=1&politica=algoritmo&vel=8'; mostrarCam(0); },
+    resultados() { window.ResultadosSlide.animar(); },
   };
   const sair = {
-    3() { clearInterval(tCam); quadro.src = 'about:blank'; },
+    arquitetura() { window.Tecnico.sair(); },
+    fluxo() { window.Tecnico.sair(); },
+    modulos() { window.Tecnico.sair(); },
+    demo() { clearInterval(tCam); quadro.src = 'about:blank'; },
   };
 
   // ---------- trocar de slide ----------
   function mostrar(n) {
-    if (atual >= 0) { if (sair[atual]) sair[atual](); slides[atual].classList.remove('ativo'); }
+    if (atual >= 0) { if (sair[idDe(atual)]) sair[idDe(atual)](); slides[atual].classList.remove('ativo'); }
     atual = n;
     slides[n].classList.add('ativo');
     palco.classList.toggle('t-am', slides[n].classList.contains('s-amarelo'));
     $('contador').textContent = String(n + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
     $('progresso').firstElementChild.style.width = ((n + 1) / slides.length) * 100 + '%';
-    if (entrar[n]) entrar[n]();
+    if (entrar[idDe(n)]) entrar[idDe(n)]();
     history.replaceState(null, '', '#' + (n + 1));
     if (auto) agendarAuto();
   }
@@ -79,7 +87,7 @@
   // ---------- modo automático (para ficar rodando no estande) ----------
   function agendarAuto() {
     clearTimeout(tAuto);
-    tAuto = setTimeout(() => { if (atual === slides.length - 1) ir(0, 1); else proximo(); }, DURACAO_AUTO[atual] * 1000);
+    tAuto = setTimeout(() => { if (atual === slides.length - 1) ir(0, 1); else proximo(); }, (DURACAO[idDe(atual)] || 20) * 1000);
   }
   function alternarAuto() {
     auto = !auto;
