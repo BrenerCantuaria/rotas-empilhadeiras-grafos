@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slotline: cada palete no seu slot</title>
+<meta name="description" content="Slotline define a ordem de prioridade e a rota das empilhadeiras com um grafo dinâmico. Protótipo acadêmico avaliado por simulação.">
+<meta property="og:title" content="Slotline: cada palete no seu slot">
+<meta property="og:description" content="Ordem de prioridade e rota de empilhadeiras com grafos dinâmicos. Protótipo acadêmico avaliado por simulação.">
+<style>
+  :root {
+    --grafite: #14171a; --grafite2: #22272c; --amarelo: #ffc400; --papel: #f4f2ec; --aco: #6b7076; --linha: #d9d6cc;
+    --ok: #2e7d32; --ruim: #c62828;
+    --sans: Bahnschrift, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+  body { margin: 0; font: 17px/1.55 var(--sans); color: var(--grafite); background: var(--papel); }
+  a { color: inherit; }
+  .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+  .mono { font-family: var(--mono); }
+  .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+  .logo svg { width: 46px; height: 23px; color: var(--papel); }
+  .logo b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+  .logo b span { font-weight: 300; color: var(--amarelo); }
+
+  /* ---------- topo ---------- */
+  header.topo { position: sticky; top: 0; z-index: 20; background: rgba(20,23,26,.92); backdrop-filter: blur(8px); color: var(--papel); }
+  header.topo .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  header.topo nav { display: flex; gap: 22px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+  header.topo nav a { text-decoration: none; color: #c9cdd1; padding: 6px 0; border-bottom: 2px solid transparent; }
+  header.topo nav a:hover, header.topo nav a:focus-visible { color: #fff; border-color: var(--amarelo); outline: none; }
+
+  /* ---------- hero ---------- */
+  .hero { background: var(--grafite); color: var(--papel); overflow: hidden; position: relative; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; padding: 76px 0 84px; }
+  .selo { display: inline-block; font: 600 12.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; background: var(--amarelo); color: var(--grafite); padding: 5px 12px; }
+  .hero h1 { font-size: clamp(40px, 6vw, 72px); line-height: 1.02; letter-spacing: -.025em; margin: 22px 0 18px; font-weight: 700; }
+  .hero h1 span { color: var(--amarelo); }
+  .hero p.sub { font-size: 20px; font-weight: 300; color: #d5d8db; max-width: 34em; margin: 0 0 30px; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; text-decoration: none; font-weight: 600; padding: 13px 22px; border: 2px solid var(--amarelo); transition: transform .15s, background .15s, color .15s; }
+  .btn.cheio { background: var(--amarelo); color: var(--grafite); }
+  .btn.vazio { color: var(--amarelo); }
+  .btn:hover, .btn:focus-visible { transform: translateY(-2px); outline: none; }
+  .btn.vazio:hover { background: rgba(255,196,0,.12); }
+  .hero .aviso { margin-top: 26px; font-size: 14px; color: #9aa0a6; max-width: 38em; }
+  .hero svg.motivo { width: 100%; height: auto; }
+  .faixa { height: 10px; background: var(--amarelo); }
+
+  /* ---------- seções ---------- */
+  section.sec { padding: 84px 0; }
+  section.escura { background: var(--grafite); color: var(--papel); }
+  .rot { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .rot .n { font: 13px var(--mono); background: var(--grafite); color: var(--amarelo); padding: 2px 8px; }
+  .escura .rot .n { background: var(--amarelo); color: var(--grafite); }
+  .rot h2 { margin: 0; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--aco); }
+  .escura .rot h2 { color: #9aa0a6; }
+  h3.tit { font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 18px; max-width: 18em; }
+  h3.tit em { font-style: normal; background: linear-gradient(transparent 62%, var(--amarelo) 62%); }
+  .escura h3.tit em { background: none; color: var(--amarelo); }
+  p.lead { font-size: 20px; font-weight: 300; max-width: 40em; margin: 0 0 12px; }
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.vis { opacity: 1; transform: none; }
+
+  .numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 34px 0 22px; }
+  .num { background: #fff; border: 1px solid var(--linha); border-left: 8px solid var(--amarelo); padding: 20px 22px; }
+  .num .v { font-size: 56px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+  .num .v small { font-size: 20px; font-weight: 500; color: var(--aco); margin-left: 6px; }
+  .num p { margin: 8px 0 0; font-size: 15.5px; color: #3a4046; }
+  .nota { font-size: 14px; color: var(--aco); max-width: 60em; }
+  .escura .nota { color: #9aa0a6; }
+
+  .passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; }
+  .passo { background: var(--grafite2); border-top: 6px solid var(--amarelo); padding: 24px; }
+  .passo .i { font: 700 14px var(--mono); color: var(--amarelo); letter-spacing: .1em; }
+  .passo h4 { font-size: 22px; margin: 6px 0 8px; }
+  .passo p { margin: 0; color: #c9cdd1; font-size: 16px; }
+  .formula { margin-top: 26px; background: #0e1012; border: 1px solid #343b42; padding: 20px 24px; font: 20px/1.5 var(--mono); color: var(--papel); overflow-x: auto; }
+  .formula b { color: var(--amarelo); font-weight: 400; }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 16px; margin: 8px 0 28px; }
+  th, td { padding: 11px 14px; border-bottom: 1px solid var(--linha); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  th { background: var(--grafite); color: var(--papel); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+  .d { font-weight: 700; margin-left: 6px; } .d.bom { color: var(--ok); } .d.ruim { color: var(--ruim); } .d.ig { color: var(--aco); }
+  .rolagem { overflow-x: auto; }
+  h4.cen { font-size: 20px; margin: 22px 0 0; }
+  .honesto { background: #fff; border-left: 8px solid var(--ruim); padding: 18px 22px; font-size: 18px; max-width: 54em; }
+
+  .estados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; }
+  .estado { padding: 22px; border: 2px solid var(--amarelo); background: rgba(255,196,0,.07); }
+  .estado.parc { border-style: dashed; background: transparent; }
+  .estado.prop { border: 2px dashed #5b626a; background: transparent; }
+  .estado h4 { margin: 0 0 4px; font: 600 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amarelo); }
+  .estado.prop h4 { color: #9aa0a6; }
+  .estado ul { margin: 8px 0 0; padding-left: 20px; color: #d5d8db; font-size: 16px; }
+  .estado li { margin: 4px 0; }
+  .fluxo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 30px; font-size: 15px; }
+  .fluxo span.c { padding: 8px 14px; border: 2px solid var(--amarelo); }
+  .fluxo span.c.t { border: 2px dashed #5b626a; color: #9aa0a6; }
+  .fluxo span.a { color: var(--amarelo); font-weight: 700; }
+
+  .links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 34px; }
+  a.link { display: block; text-decoration: none; background: #fff; border: 1px solid var(--linha); border-left: 8px solid var(--grafite); padding: 20px 22px; transition: transform .15s, border-color .15s; }
+  a.link:hover, a.link:focus-visible { transform: translateY(-3px); border-left-color: var(--amarelo); outline: none; }
+  a.link b { display: block; font-size: 20px; margin-bottom: 4px; }
+  a.link span { color: #3a4046; font-size: 16px; }
+  a.link em { display: block; margin-top: 8px; font: 13px var(--mono); color: var(--aco); font-style: normal; }
+
+  .equipe { display: grid; grid-template-columns: repeat(2, 1fr); gap: 36px; margin-top: 30px; }
+  .equipe ul { list-style: none; margin: 0; padding: 0; }
+  .equipe li { padding: 9px 0; border-bottom: 1px solid #343b42; color: #d5d8db; }
+  .equipe li b { display: block; color: var(--papel); }
+  .equipe .k { font: 12.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amarelo); margin-bottom: 8px; }
+  footer.rodape { background: #0e1012; color: #9aa0a6; padding: 30px 0; font-size: 14px; }
+  footer.rodape .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+  footer.rodape a { color: var(--amarelo); }
+
+  @media (max-width: 900px) {
+    header.topo nav { display: none; }
+    .hero .wrap { grid-template-columns: 1fr; padding: 48px 0 56px; }
+    .hero svg.motivo { max-width: 460px; }
+    .numeros, .passos, .estados, .links, .equipe { grid-template-columns: 1fr; }
+    section.sec { padding: 60px 0; }
+    .formula { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="marca" viewBox="0 0 64 32">
+      <path d="M44 4 H60 V28 H44" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M15 16 H52" fill="none" stroke="currentColor" stroke-width="4.5"/>
+      <circle cx="8" cy="16" r="7" fill="#FFC400"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="topo">
+  <div class="wrap">
+    <a class="logo" href="#topo" aria-label="Slotline, início"><svg viewBox="0 0 64 32"><use href="#marca"/></svg><b>slot<span>line</span></b></a>
+    <nav aria-label="Seções">
+      <a href="#problema">Problema</a><a href="#como">Como funciona</a><a href="#resultados">Resultados</a><a href="#arquitetura">Arquitetura</a><a href="#explore">Explore</a><a href="#equipe">Equipe</a>
+    </nav>
+  </div>
+</header>
+
+<main id="topo">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="selo">Projeto de extensão · protótipo</span>
+      <h1>Cada palete no seu <span>slot</span>. Cada empilhadeira na sua <span>vez</span>.</h1>
+      <p class="sub">O Slotline define a <b>ordem de prioridade</b> e a <b>rota</b> das empilhadeiras com um <b>grafo dinâmico</b>, para que elas parem de se bloquear nas ruas sem saída do depósito.</p>
+      <div class="botoes">
+        <a class="btn cheio" href="../site3d/">Ver o depósito em 3D</a>
+        <a class="btn vazio" href="../dashboard/">Abrir o painel</a>
+        <a class="btn vazio" href="../apresentacao/">Apresentação</a>
+      </div>
+      <p class="aviso">Avaliado por simulação em um layout genérico. Ainda não foi aplicado em uma operação real.</p>
+    </div>
+    <svg class="motivo" viewBox="0 0 400 384" fill="none" role="img" aria-label="Grafo de ruas sem saída com uma rota em amarelo do recebimento até o endereço R3, posição 4">
+      <g stroke="#3a4148" stroke-width="2"><path d="M0 300 H400"/><path d="M110 300 V70"/><path d="M180 300 V150"/><path d="M250 300 V40"/><path d="M320 300 V190"/></g>
+      <path d="M0 300 H250 V120" stroke="#FFC400" stroke-width="5" stroke-linecap="square"/>
+      <g fill="#14171a" stroke="#3a4148" stroke-width="2">
+        <circle cx="110" cy="300" r="5"/><circle cx="180" cy="300" r="5"/><circle cx="320" cy="300" r="5"/>
+        <circle cx="110" cy="70" r="5"/><circle cx="180" cy="150" r="5"/><circle cx="250" cy="40" r="5"/><circle cx="320" cy="190" r="5"/>
+        <circle cx="110" cy="130" r="5"/><circle cx="110" cy="200" r="5"/><circle cx="250" cy="200" r="5"/><circle cx="250" cy="260" r="5"/><circle cx="250" cy="80" r="5"/>
+      </g>
+      <circle cx="250" cy="300" r="8" fill="#FFC400"/><rect x="241" y="111" width="18" height="18" fill="#FFC400"/>
+      <circle cx="20" cy="300" r="9" fill="#FFC400"/>
+      <circle id="viajante" r="9" fill="#f4f2ec"><animateMotion dur="3.4s" repeatCount="indefinite" path="M20 300 H250 V120"/></circle>
+      <text x="8" y="334" font-family="Consolas,monospace" font-size="13" fill="#9aa0a6" letter-spacing="2">REC</text>
+      <text x="268" y="124" font-family="Consolas,monospace" font-size="13" fill="#FFC400" letter-spacing="1">R3 · p4</text>
+    </svg>
+  </div>
+</section>
+<div class="faixa"></div>
+
+<!-- ============ PROBLEMA ============ -->
+<section class="sec" id="problema">
+  <div class="wrap">
+    <div class="rot reveal"><span class="n">01</span><h2>O problema</h2></div>
+    <h3 class="tit reveal">Esperar custa <em>tempo de verdade</em>.</h3>
+    <p class="lead reveal">As ruas de armazenagem são becos sem saída. Enquanto uma empilhadeira posiciona, eleva e guarda um palete, ela bloqueia o trecho. Quem vem atrás espera, e a ordem de chegada não enxerga isso.</p>
+    <div class="numeros reveal">
+      <div class="num"><div class="v"><span id="lEspera">–</span><small>min</small></div><p>perdidos esperando a rua liberar, por dia (soma dos operadores)</p></div>
+      <div class="num"><div class="v"><span id="lBloq">–</span><small>paradas</small></div><p>por rua ocupada, por dia</p></div>
+      <div class="num"><div class="v"><span id="lPct">–</span><small>%</small></div><p>do tempo dos operadores passa em espera</p></div>
+    </div>
+    <p class="nota reveal" id="lNotaProblema">Números do simulador do projeto (operação atual, por ordem de chegada), em layout genérico. Não são medições de um centro logístico real.</p>
+  </div>
+</section>
+
+<!-- ============ COMO FUNCIONA ============ -->
+<section class="sec escura" id="como">
+  <div class="wrap">
+    <div class="rot reveal"><span class="n">02</span><h2>Como funciona</h2></div>
+    <h3 class="tit reveal">Um grafo que <em>se recalcula</em> a cada evento.</h3>
+    <p class="lead reveal">O endereço de cada material já é fixo. O Slotline não o muda: decide <b>quem vai primeiro</b> e <b>por onde</b>.</p>
+    <div class="passos">
+      <div class="passo reveal"><span class="i">01 · GRAFO</span><h4>O galpão vira um grafo</h4><p>Recebimento, cruzamentos e cada posição das ruas são nós. A ocupação de cada nó muda enquanto as empilhadeiras operam.</p></div>
+      <div class="passo reveal"><span class="i">02 · PRIORIDADE</span><h4>Cada tarefa ganha uma nota</h4><p>Combina o giro do material (curva ABC), a posição do endereço e uma penalidade quando a rua está ocupada.</p></div>
+      <div class="passo reveal"><span class="i">03 · ROTA</span><h4>O menor caminho até o endereço</h4><p>Dijkstra do recebimento até o nó de destino, com o custo de ocupação de cada nó.</p></div>
+    </div>
+    <div class="formula reveal" aria-label="Fórmula da prioridade"><b>P(i)</b> = w₁·G(i) + w₂·Pos(i) − w₃·espera<br><span style="color:#9aa0a6;font-size:15px">G = giro · Pos = posição na rua · espera = tempo restante de quem opera no caminho</span></div>
+  </div>
+</section>
+
+<!-- ============ RESULTADOS ============ -->
+<section class="sec" id="resultados">
+  <div class="wrap">
+    <div class="rot reveal"><span class="n">03</span><h2>Resultados da simulação</h2></div>
+    <h3 class="tit reveal">O que muda com o Slotline? <em>Ganha e perde.</em></h3>
+    <p class="lead reveal" id="lLeadRes">Mesmos paletes, mesmo dia, três formas de decidir.</p>
+    <div class="rolagem reveal" id="lResultados"><p class="nota">Calculando…</p></div>
+    <div class="honesto reveal"><b>Leitura honesta.</b> O Slotline acelera os itens de alto giro, mas hoje <b>aumenta o tempo total e a espera</b>. A regra de precedência sozinha não reduz a espera: a empilhadeira do fundo fica presa na saída. O próximo passo do projeto é prever esse conflito de saída.</div>
+    <p class="nota reveal" id="lHipoteses" style="margin-top:14px"></p>
+  </div>
+</section>
+
+<!-- ============ ARQUITETURA ============ -->
+<section class="sec escura" id="arquitetura">
+  <div class="wrap">
+    <div class="rot reveal"><span class="n">04</span><h2>Arquitetura e estado do projeto</h2></div>
+    <h3 class="tit reveal">O que <em>existe hoje</em> e o que é proposta.</h3>
+    <div class="estados">
+      <div class="estado reveal"><h4>Existe e foi testado</h4><ul><li>Algoritmo: grafo, prioridade e menor caminho (JavaScript)</li><li>Simulador comparativo</li><li>Domínio em Python com 28 testes de conformidade</li><li>Painel e visualização 3D</li></ul></div>
+      <div class="estado parc reveal"><h4>Em construção</h4><ul><li>API em FastAPI (hoje só <code>/health</code>)</li><li>PostgreSQL em container, ainda sem uso</li><li>Layout a partir de endereços <code>rua.coluna.nivel.bin</code></li></ul></div>
+      <div class="estado prop reveal"><h4>Proposta</h4><ul><li>Integração com SAP, TOTVS e Databricks</li><li>Decisão ao vivo por eventos</li><li>Calibração dos pesos com dados reais</li></ul></div>
+    </div>
+    <div class="fluxo reveal" aria-label="Fluxo de dados proposto">
+      <span class="c t">SAP · TOTVS · Databricks</span><span class="a">→</span><span class="c t">API</span><span class="a">→</span><span class="c">Servidor com o algoritmo</span><span class="a">→</span><span class="c t">Banco de dados</span><span class="a">→</span><span class="c">Ordem, rotas e painel</span>
+    </div>
+    <p class="nota reveal" style="margin-top:14px">Traço contínuo: já existe. Tracejado: previsto, ainda não construído.</p>
+  </div>
+</section>
+
+<!-- ============ EXPLORE ============ -->
+<section class="sec" id="explore">
+  <div class="wrap">
+    <div class="rot reveal"><span class="n">05</span><h2>Explore o projeto</h2></div>
+    <h3 class="tit reveal">Veja funcionando, <em>sem instalar nada</em>.</h3>
+    <div class="links">
+      <a class="link reveal" href="../site3d/"><b>Visualização 3D</b><span>O centro logístico com a ordem sugerida e os pesos ajustáveis ao vivo.</span><em>site3d/</em></a>
+      <a class="link reveal" href="../dashboard/"><b>Painel do coordenador</b><span>Operação atual contra operação priorizada, em linguagem simples.</span><em>dashboard/</em></a>
+      <a class="link reveal" href="../apresentacao/"><b>Apresentação</b><span>Slides animados com arquitetura, fluxo de dados e resultados.</span><em>apresentacao/</em></a>
+      <a class="link reveal" href="../docs/Slotline_explicacao_tecnica.pdf"><b>Explicação técnica (PDF)</b><span>12 páginas: grafo, algoritmo, simulação, arquitetura e limitações.</span><em>docs/Slotline_explicacao_tecnica.pdf</em></a>
+      <a class="link reveal" href="../algoritmo/testes.html"><b>Testes do algoritmo</b><span>Roda no navegador os testes de rota, precedência e simulação.</span><em>algoritmo/testes.html</em></a>
+      <a class="link reveal" href="https://github.com/BrenerCantuaria/rotas-empilhadeiras-grafos"><b>Código-fonte</b><span>Tudo no GitHub, com instruções para rodar.</span><em>github.com/BrenerCantuaria/rotas-empilhadeiras-grafos</em></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EQUIPE ============ -->
+<section class="sec escura" id="equipe">
+  <div class="wrap">
+    <div class="rot reveal"><span class="n">06</span><h2>Sobre o projeto</h2></div>
+    <h3 class="tit reveal">Projeto de extensão da <em>FMM</em>, em Manaus.</h3>
+    <div class="equipe reveal">
+      <div><div class="k">Autores</div><ul><li><b>Márcio Brener Cantuária Santos</b>Engenharia mecânica</li><li><b>Heitor de Medeiros Santos</b></li></ul></div>
+      <div><div class="k">Orientação e instituição</div><ul><li><b>Prof. Gabriel de Oliveira Araújo</b>Orientador</li><li><b>Faculdade Matias Machline (FMM)</b>Manaus, AM</li></ul></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="rodape">
+  <div class="wrap">
+    <span>Slotline · protótipo acadêmico. Números de simulação, não de operação real.</span>
+    <a href="https://github.com/BrenerCantuaria/rotas-empilhadeiras-grafos">GitHub</a>
+  </div>
+</footer>
+
+<!-- Números do simulador (gerados por apresentacao/gerar_dados.js). Sem o arquivo, a página continua funcionando. -->
+<script src="../apresentacao/resultados_dados.js"></script>
+<script>
+(function () {
+  var fmt = function (v, d) { d = d == null ? 1 : d; return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  var mil = function (v) { return fmt(v / 1000, 0) + ' mil'; };
+  var $ = function (id) { return document.getElementById(id); };
+
+  // animação de entrada ao rolar
+  var itens = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }); }, { threshold: 0.12 });
+    itens.forEach(function (el) { io.observe(el); });
+  } else itens.forEach(function (el) { el.classList.add('vis'); });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { var v = $('viajante'); if (v) v.remove(); }
+
+  var D = window.ResultadosDados;
+  if (!D) return;
+  var T = D.cenarios.tipico, S = D.cenarios.sazonal, pr = T.problema;
+
+  $('lEspera').textContent = fmt(pr.esperaMin, 0);
+  $('lBloq').textContent = fmt(pr.bloqueios, 0);
+  $('lPct').textContent = fmt(pr.pct, 0);
+  $('lNotaProblema').textContent = 'Operação atual, por ordem de chegada · ' + mil(T.pecasMedia) + ' peças por dia (de ' + mil(T.pecasMin) + ' a ' + mil(T.pecasMax) + '), cerca de ' + fmt(T.paletesMedio, 0) + ' paletes · ' + D.nOps + ' empilhadeiras · média de ' + T.dias + ' dias simulados. Layout genérico, não é medição de um centro logístico real. No pico da estiagem (' + mil(S.pecasMedia) + ' peças por dia) a espera sobe para ' + fmt(S.problema.esperaMin, 0) + ' min.';
+
+  var LINHAS = [['Tempo para guardar tudo', 'tempoTotal'], ['Tempo médio por palete', 'cicloMedio'], ['Itens de alto giro (curva A)', 'cicloA'], ['Tempo perdido esperando a rua', 'esperaSeg']];
+  function tabela(c) {
+    var cel = function (k, id) {
+      var a = c.chegada[k], b = c[id][k], pct = ((b - a) / a) * 100;
+      var cls = Math.abs(pct) < 0.5 ? 'ig' : pct < 0 ? 'bom' : 'ruim';
+      return '<td>' + fmt(b / 60) + ' min <span class="d ' + cls + '">' + (pct < 0 ? '▼' : '▲') + ' ' + fmt(Math.abs(pct), 0) + '%</span></td>';
+    };
+    return '<h4 class="cen">' + c.rotulo + ': ' + mil(c.pecasMedia) + ' peças por dia (cerca de ' + fmt(c.paletesMedio, 0) + ' paletes)</h4>' +
+      '<table><tr><th>Indicador</th><th>Operação atual</th><th>Slotline padrão</th><th>Foco no giro</th></tr>' +
+      LINHAS.map(function (l) { return '<tr><td>' + l[0] + '</td><td>' + fmt(c.chegada[l[1]] / 60) + ' min</td>' + cel(l[1], 'padrao') + cel(l[1], 'giro') + '</tr>'; }).join('') + '</table>';
+  }
+  $('lResultados').innerHTML = tabela(T) + tabela(S);
+  $('lLeadRes').textContent = 'Mesmos paletes, mesmo dia, três formas de decidir · média de ' + T.dias + ' dias · ' + D.nOps + ' empilhadeiras. ▼ é redução e ▲ é aumento em relação à operação atual.';
+  $('lHipoteses').textContent = 'Hipóteses: cerca de ' + fmt(D.pecasPorPalete, 0) + ' peças por palete (derivado de 24 paletes por operador) e todos os paletes do dia na fila na primeira janela de ' + D.janela + ' s (pior caso). Layout genérico de 4 ruas, tempos estimados.';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Slotline: explicação técnica</title>
+<style>
+@page { size: A4; margin: 18mm 17mm 20mm; }
+* { box-sizing: border-box; }
+body { font: 10.3pt/1.5 "Segoe UI", system-ui, sans-serif; color: #1d2024; margin: 0; }
+h1 { font-size: 17pt; margin: 0 0 6px; padding-left: 10px; border-left: 6px solid #FFC400; line-height: 1.2; }
+h2 { font-size: 12pt; margin: 18px 0 4px; }
+p { margin: 6px 0; } ul { margin: 4px 0 6px; padding-left: 20px; } li { margin: 2px 0; }
+section { break-before: page; } section.s0 { break-before: auto; }
+.capa { height: 235mm; display: flex; flex-direction: column; justify-content: center; }
+.capa .marca { background: #14171A; color: #FFC400; display: inline-block; padding: 4px 12px; font-weight: 700; letter-spacing: .14em; font-size: 11pt; align-self: flex-start; }
+.capa h1 { font-size: 30pt; border: 0; padding: 0; margin: 18px 0 8px; }
+.capa p { font-size: 13pt; color: #444; max-width: 140mm; }
+.capa .meta { margin-top: 30px; font-size: 10.5pt; color: #555; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 9.6pt; }
+th, td { border-bottom: 1px solid #ddd; padding: 5px 7px; text-align: left; vertical-align: top; }
+th { background: #14171A; color: #fff; font-weight: 600; font-size: 9pt; }
+table.res td:not(:first-child) { text-align: right; white-space: nowrap; } table.res th:not(:first-child) { text-align: right; }
+code, pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; }
+code { background: #f1f1ee; padding: 0 4px; border-radius: 3px; }
+pre { background: #14171A; color: #F4F2EC; padding: 9px 12px; border-radius: 6px; margin: 8px 0; white-space: pre-wrap; }
+.caixa { background: #FFF6D6; border-left: 5px solid #FFC400; padding: 8px 12px; margin: 10px 0; border-radius: 0 6px 6px 0; }
+.alerta { background: #fdecec; border-left: 5px solid #D03B3B; padding: 8px 12px; margin: 10px 0; border-radius: 0 6px 6px 0; }
+.formula { text-align: center; font-size: 12.5pt; margin: 10px 0; padding: 8px; background: #f6f6f3; border-radius: 6px; font-family: Cambria, Georgia, serif; }
+.bom { color: #2e7d32; font-weight: 700; } .ruim { color: #c62828; font-weight: 700; } .ig { color: #777; font-weight: 700; }
+figure { margin: 10px 0; } figcaption { font-size: 9pt; color: #555; margin-top: 4px; }
+svg { width: 100%; height: auto; display: block; }
+svg .t { font: 12px "Segoe UI", sans-serif; fill: #14171A; } svg .s { font: 10.5px "Segoe UI", sans-serif; fill: #555; } svg .b { font-weight: 700; }
+svg .ex { fill: #FFF6D6; stroke: #14171A; stroke-width: 2; } svg .pa { fill: #fff; stroke: #14171A; stroke-width: 2; stroke-dasharray: 7 3; }
+svg .pl { fill: #f4f4f4; stroke: #999; stroke-width: 2; stroke-dasharray: 4 4; } svg .chip { fill: #fff; stroke: #14171A; stroke-width: 1.4; } svg .ref { fill: #e9eef3; stroke: #14171A; stroke-width: 2; }
+.leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 9pt; color: #444; margin-top: 4px; } .leg i { display: inline-block; width: 26px; height: 12px; vertical-align: -2px; margin-right: 5px; border: 2px solid #14171A; }
+.dois { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+</style></head><body>
+
+<section class="s0 capa">
+  <span class="marca">SLOTLINE</span>
+  <h1>Explicação técnica</h1>
+  <p>Rota operacional e ordem de prioridade de empilhadeiras com base em grafos dinâmicos.</p>
+  <p class="meta">Autor: Márcio Brener Cantuária Santos<br>Projeto de extensão · documento de 26/11/2026<br>Estado do protótipo: algoritmo e simulador funcionando em JavaScript e portados para Python; API e banco em construção.</p>
+</section>
+
+<section>
+<h1>1. O problema e a ideia</h1>
+<p>Em um centro de distribuição, os paletes chegam ao <b>recebimento</b> e cada um precisa ir para o <b>endereço fixo</b> do seu material. As ruas de armazenagem são <b>becos sem saída</b>: a empilhadeira entra pela frente e, enquanto uma delas está parada posicionando, elevando e guardando um palete, quem precisa passar por aquele ponto espera. Quanto mais alto o nível do endereço, mais tempo a empilhadeira fica parada.</p>
+<p>O Slotline <b>não escolhe o endereço</b> (ele é fixo pelo material). Ele decide <b>em que ordem</b> os paletes são levados e <b>por qual rota</b>, olhando o estado do galpão a cada momento: quem está operando onde, e por quanto tempo.</p>
+<div class="caixa"><b>Em uma frase:</b> um grafo do galpão cujos nós ganham peso conforme a ocupação, e uma pontuação que escolhe a próxima tarefa de cada empilhadeira livre.</div>
+<h2>Do que o sistema depende</h2>
+<table><tr><th>Entrada</th><th>O que é</th><th>Hoje</th></tr>
+<tr><td>Layout</td><td>Ruas, profundidade, distâncias, velocidade, tempos</td><td>Objeto fixo (<code>LAYOUT</code>): 4 ruas de 8 posições</td></tr>
+<tr><td>Materiais</td><td>Código, categoria, curva ABC, endereço fixo</td><td>Catálogo gerado com semente (6 por rua)</td></tr>
+<tr><td>Tarefas</td><td>Palete que chegou: material e instante de chegada</td><td>Gerador de cenários com semente</td></tr>
+<tr><td>Parâmetros</td><td>Pesos w₁, w₂, w₃ e a regra de precedência</td><td>Valores padrão ajustáveis</td></tr></table>
+</section>
+
+<section>
+<h1>2. Do layout ao grafo</h1>
+<p>A função <code>construirGrafo(layout)</code> transforma o layout em um grafo. Os <b>nós</b> são o recebimento (<code>REC</code>), os cruzamentos da travessa frontal (<code>T1_*</code>) e uma posição por profundidade em cada rua (<code>R3_5</code> = rua R3, posição 5). As <b>arestas</b> são trechos de corredor, com distância (m) e tempo (s = distância ÷ velocidade).</p>
+<figure><svg viewBox="0 0 700 362" xmlns="http://www.w3.org/2000/svg"><line x1="110" y1="100" x2="590" y2="100" stroke="#9aa0a6" stroke-width="2"/><line x1="350" y1="30" x2="350" y2="100" stroke="#9aa0a6" stroke-width="2"/><line x1="110" y1="100" x2="110" y2="308" stroke="#9aa0a6" stroke-width="2"/><line x1="270" y1="100" x2="270" y2="308" stroke="#9aa0a6" stroke-width="2"/><line x1="430" y1="100" x2="430" y2="308" stroke="#9aa0a6" stroke-width="2"/><line x1="590" y1="100" x2="590" y2="308" stroke="#9aa0a6" stroke-width="2"/><path d="M350,30 V100 H430 V236" fill="none" stroke="#FFC400" stroke-width="7" stroke-linejoin="round"/><circle cx="350" cy="30" r="10" fill="#14171A"/><text x="368" y="34" class="t">REC (recebimento)</text><circle cx="110" cy="100" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="100" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="430" cy="100" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="100" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="350" cy="100" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><text x="104" y="86" text-anchor="end" class="s">travessa frontal (T1)</text><circle cx="110" cy="140" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="110" cy="164" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="110" cy="188" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="110" cy="212" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="110" cy="236" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="110" cy="260" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="110" cy="284" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="110" cy="308" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><text x="110" y="334" text-anchor="middle" class="t b">R1</text><text x="110" y="350" text-anchor="middle" class="s">Medicamentos</text><circle cx="270" cy="140" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="164" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="188" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="212" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="236" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="260" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="284" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="270" cy="308" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><text x="270" y="334" text-anchor="middle" class="t b">R2</text><text x="270" y="350" text-anchor="middle" class="s">HPC</text><circle cx="430" cy="140" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="430" cy="164" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="430" cy="188" r="9" fill="#D03B3B" stroke="#14171A" stroke-width="2"/><circle cx="430" cy="212" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="430" cy="236" r="6" fill="#fff" stroke="#14171A" stroke-width="4"/><circle cx="430" cy="260" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="430" cy="284" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="430" cy="308" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><text x="430" y="334" text-anchor="middle" class="t b">R3</text><text x="430" y="350" text-anchor="middle" class="s">Grandes volumes</text><circle cx="590" cy="140" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="164" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="188" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="212" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="236" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="260" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="284" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><circle cx="590" cy="308" r="6" fill="#fff" stroke="#14171A" stroke-width="2"/><text x="590" y="334" text-anchor="middle" class="t b">R4</text><text x="590" y="350" text-anchor="middle" class="s">Alimentos</text><text x="96" y="144" text-anchor="end" class="s">posição 1</text><text x="96" y="312" text-anchor="end" class="s">posição 8 (fundo)</text><text x="414" y="192" text-anchor="end" class="s" style="fill:#D03B3B;font-weight:700">R3_3 operando: bloqueia</text><text x="414" y="240" text-anchor="end" class="s">R3_5: destino da rota</text></svg><figcaption>Figura 1. Grafo do galpão. A rota amarela leva um palete do recebimento ao nó R3_5. Como existe uma empilhadeira operando em R3_3 (vermelho), ela bloqueia a passagem.</figcaption></figure>
+<table><tr><th>Parâmetro do layout</th><th>Valor atual</th><th>Onde entra</th></tr>
+<tr><td>Velocidade</td><td>2 m/s</td><td>Tempo de cada aresta</td></tr>
+<tr><td>Profundidade e passo</td><td>8 posições, 3 m entre elas</td><td>Quantos nós <code>R#_p</code> existem e a distância entre eles</td></tr>
+<tr><td>Posição das ruas, recebimento e travessa</td><td>R1 a R4 em x = 10, 18, 26, 34 m; REC em x = 22 m</td><td>Coordenadas dos nós</td></tr>
+<tr><td>Tempo de pegar o palete</td><td>5 s</td><td>Início de cada tarefa</td></tr>
+<tr><td>Tempo de operação</td><td>10 s + 12 s × nível (curva A = 1, B = 2, C = 3)</td><td>Por quanto tempo o nó fica bloqueado: 22, 34 ou 46 s</td></tr></table>
+<p>O grafo atual tem <b>38 nós e 37 arestas</b>. Como 38 nós ligados por 37 arestas formam uma árvore, <b>existe um único caminho</b> do recebimento a cada endereço (ver seção 5).</p>
+</section>
+
+<section>
+<h1>3. O que é dinâmico</h1>
+<p>A <b>estrutura</b> do grafo não muda. O que muda, a cada passo de 0,5 s da simulação, é o <b>estado dos nós</b>:</p>
+<ul>
+<li>Uma empilhadeira <b>parada operando</b> em um nó o <b>bloqueia</b> até terminar. Quem está <b>em movimento</b> não bloqueia: passa.</li>
+<li>O <b>custo de entrar</b> em um nó é o tempo que falta para quem opera ali terminar (<code>custoOcupacao</code>). Nó livre custa zero.</li>
+<li>Como a rua é um beco, quem vai ao fundo precisa atravessar todos os nós da frente. Uma empilhadeira operando em R3_3 trava quem vai a R3_4 ou além, mas <b>não</b> quem vai a R3_2.</li>
+</ul>
+<div class="caixa"><b>Onde o estado dinâmico age hoje:</b><br>1) na <b>ordem</b> das tarefas (a penalidade de espera da pontuação usa os nós ocupados);<br>2) na <b>espera</b> medida pela simulação (quem encontra o nó ocupado para).<br>Ele <b>não muda a rota</b>, pelo motivo da seção 5.</div>
+<h2>Estados de uma empilhadeira</h2>
+<table><tr><th>Estado</th><th>O que acontece</th></tr>
+<tr><td><code>ocioso</code></td><td>Parada no recebimento, esperando uma tarefa</td></tr>
+<tr><td><code>pegando</code></td><td>Pega o palete (5 s); ao terminar, calcula a rota</td></tr>
+<tr><td><code>indo</code></td><td>Anda pelos nós da rota; espera se o próximo está ocupado</td></tr>
+<tr><td><code>operando</code></td><td>Parada no endereço: <b>bloqueia o nó</b> pelo tempo de operação</td></tr>
+<tr><td><code>voltando</code></td><td>Retorna ao recebimento pelo mesmo caminho e fica ociosa</td></tr></table>
+</section>
+
+<section>
+<h1>4. Como o algoritmo decide a ordem</h1>
+<p>Quando uma empilhadeira fica livre, o sistema escolhe a próxima tarefa em dois passos.</p>
+<h2>Passo 1: precedência por profundidade</h2>
+<p>Em cada rua, só a tarefa <b>mais funda</b> está elegível. Assim, quem guarda perto da entrada depois não bloqueia quem ainda precisa ir ao fundo. Pode ser desligada com <code>precedencia = false</code>.</p>
+<h2>Passo 2: pontuação de cada elegível</h2>
+<div class="formula"><i>P</i>(<i>i</i>) = <i>w</i>₁·<i>G</i>(<i>i</i>) + <i>w</i>₂·<i>Pos</i>(<i>i</i>) − <i>w</i>₃·min(1, <i>espera</i> ÷ 40 s)</div>
+<table><tr><th>Termo</th><th>Significado</th><th>Cálculo</th></tr>
+<tr><td><i>G</i>(<i>i</i>): giro</td><td>Quanto o material importa ter à mão</td><td>Curva A = 1, B = 0,5, C = 0,1</td></tr>
+<tr><td><i>Pos</i>(<i>i</i>): posição</td><td>Tarefas que ocupam menos a rua pontuam mais</td><td>1 − (tempo na rua ÷ tempo máximo na rua), com tempo na rua = ida e volta até a posição + tempo de operação</td></tr>
+<tr><td>Penalidade de espera</td><td>Rua ocupada pesa contra a tarefa agora</td><td>Soma do tempo restante de quem opera no caminho, limitada a 40 s</td></tr></table>
+<p>Vence a tarefa de maior pontuação. Os pesos padrão são w₁ = w₂ = w₃ = 0,5.</p>
+<div class="caixa"><b>Exemplo numérico.</b> Material de curva A na posição 3 (nível 1), com 20 s de espera prevista:<br>
+tempo na rua = 2·3·3 ÷ 2 + (10 + 12·1) = 31 s; máximo = 2·8·3 ÷ 2 + (10 + 12·3) = 70 s.<br>
+<i>Pos</i> = 1 − 31/70 = 0,557; <i>P</i> = 0,5·1 + 0,5·0,557 = 0,779; penalidade = 0,5·(20/40) = 0,25.<br>
+<b>Pontuação final = 0,529.</b> Sem a espera, seria 0,779.</div>
+<h2>Política de comparação</h2>
+<p>O algoritmo é sempre comparado com a política <code>chegada</code> (primeiro a chegar, primeiro a ser guardado), que representa a operação atual. As duas rodam sobre os <b>mesmos paletes</b> do mesmo dia.</p>
+</section>
+
+<section>
+<h1>5. Como a rota é calculada</h1>
+<p><code>menorCaminho</code> usa o algoritmo de Dijkstra do recebimento até o nó do endereço. Ao entrar em um nó, soma o tempo da aresta mais o custo de ocupação do nó (<code>custoNo</code>). Ele é chamado em dois momentos:</p>
+<ul>
+<li><b>Na pontuação:</b> para saber por quais nós a tarefa vai passar e se algum está ocupado.</li>
+<li><b>Quando o operador termina de pegar o palete:</b> para definir o caminho que ele vai andar, já com o custo de ocupação.</li>
+</ul>
+<div class="alerta"><b>Limitação importante.</b> Como o grafo é uma árvore (um só caminho por destino), o Dijkstra <b>sempre devolve a mesma rota</b>: o custo de ocupação muda o tempo estimado, mas não o caminho. O que o grafo dinâmico decide, hoje, é <b>quando e em que ordem</b> cada empilhadeira sai. A escolha entre rotas alternativas só passa a existir com a <b>travessa de fundo (T2)</b>, que abre saídas e desvios e ainda não está no grafo.</div>
+<h2>Um ciclo de decisão</h2>
+<figure><svg viewBox="0 0 720 206" xmlns="http://www.w3.org/2000/svg"><defs><marker id="pt2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="10" y="10" width="150" height="56" rx="6" class="ex"/><text x="85" y="34" text-anchor="middle" class="t">Palete chega</text><text x="85" y="50" text-anchor="middle" class="t">(nova tarefa)</text><line x1="160" y1="38" x2="185" y2="38" stroke="#555" stroke-width="2" marker-end="url(#pt2)"/><rect x="185" y="10" width="150" height="56" rx="6" class="ex"/><text x="260" y="43" text-anchor="middle" class="t">Fila de tarefas</text><line x1="335" y1="38" x2="360" y2="38" stroke="#555" stroke-width="2" marker-end="url(#pt2)"/><rect x="360" y="10" width="150" height="56" rx="6" class="ex"/><text x="435" y="34" text-anchor="middle" class="t">Precedência: só a</text><text x="435" y="50" text-anchor="middle" class="t">mais funda de cada rua</text><line x1="510" y1="38" x2="535" y2="38" stroke="#555" stroke-width="2" marker-end="url(#pt2)"/><rect x="535" y="10" width="150" height="56" rx="6" class="ex"/><text x="610" y="34" text-anchor="middle" class="t">Pontuação P(i)</text><text x="610" y="50" text-anchor="middle" class="t">de cada candidata</text><rect x="10" y="100" width="150" height="56" rx="6" class="ex"/><text x="85" y="124" text-anchor="middle" class="t">Operador livre</text><text x="85" y="140" text-anchor="middle" class="t">pega a de maior P(i)</text><line x1="160" y1="128" x2="185" y2="128" stroke="#555" stroke-width="2" marker-end="url(#pt2)"/><rect x="185" y="100" width="150" height="56" rx="6" class="ex"/><text x="260" y="124" text-anchor="middle" class="t">Menor caminho</text><text x="260" y="140" text-anchor="middle" class="t">REC → endereço</text><line x1="335" y1="128" x2="360" y2="128" stroke="#555" stroke-width="2" marker-end="url(#pt2)"/><rect x="360" y="100" width="150" height="56" rx="6" class="ex"/><text x="435" y="124" text-anchor="middle" class="t">Anda; espera se o</text><text x="435" y="140" text-anchor="middle" class="t">nó está ocupado</text><line x1="510" y1="128" x2="535" y2="128" stroke="#555" stroke-width="2" marker-end="url(#pt2)"/><rect x="535" y="100" width="150" height="56" rx="6" class="ex"/><text x="610" y="124" text-anchor="middle" class="t">Opera (bloqueia o nó)</text><text x="610" y="140" text-anchor="middle" class="t">e volta ao REC</text><path d="M710,66 V82 H85 V100" fill="none" stroke="#555" stroke-width="2" marker-end="url(#pt2)"/><path d="M710,156 V182 H360 V0" fill="none" stroke="none"/><text x="10" y="196" class="s">A cada passo de 0,5 s o estado dos nós (quem está operando e quanto falta) é reavaliado: é isso que torna o grafo dinâmico.</text></svg><figcaption>Figura 2. Ciclo de decisão. O ciclo se repete cada vez que uma empilhadeira fica livre.</figcaption></figure>
+</section>
+
+<section>
+<h1>6. Simulação e métricas</h1>
+<p>O <code>Simulador</code> avança o tempo em passos de 0,5 s. A cada passo: (1) tarefas cujo instante de chegada já passou entram na fila; (2) cada empilhadeira ociosa recebe uma tarefa pela política escolhida; (3) cada empilhadeira atualiza seu estado (pegar, andar, esperar, operar, voltar). A simulação termina quando não há mais tarefas e todas as empilhadeiras estão ociosas.</p>
+<table><tr><th>Métrica</th><th>O que mede</th></tr>
+<tr><td>Tempo total</td><td>Do início até o último palete guardado</td></tr>
+<tr><td>Ciclo médio</td><td>Da chegada do palete até ele estar no endereço</td></tr>
+<tr><td>Ciclo médio da curva A</td><td>O mesmo, só para itens de alto giro</td></tr>
+<tr><td>Espera por bloqueio</td><td>Soma do tempo em que as empilhadeiras ficaram paradas esperando um nó</td></tr>
+<tr><td>Bloqueios</td><td>Quantas vezes uma empilhadeira precisou esperar</td></tr>
+<tr><td>Distância</td><td>Soma do que todas as empilhadeiras andaram</td></tr></table>
+<p><b>Determinismo:</b> todo sorteio usa um gerador pseudoaleatório com semente (nunca <code>Math.random</code>). O mesmo cenário gera sempre o mesmo resultado, e um dia pode ser repetido nas duas políticas.</p>
+</section>
+
+<section>
+<h1>7. Arquitetura</h1>
+<figure><svg viewBox="0 0 830 305" xmlns="http://www.w3.org/2000/svg"><defs><marker id="pt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="10" y="30" width="130" height="70" rx="6" class="pl"/><text x="75" y="62" text-anchor="middle" class="t b">SAP · TOTVS</text><text x="75" y="79" text-anchor="middle" class="s">Databricks</text><rect x="10" y="120" width="130" height="70" rx="6" class="pl"/><text x="75" y="152" text-anchor="middle" class="t b">Endereços</text><text x="75" y="169" text-anchor="middle" class="s">xlsx · csv · json</text><rect x="175" y="62" width="120" height="90" rx="6" class="pa"/><text x="235" y="104" text-anchor="middle" class="t b">API</text><text x="235" y="121" text-anchor="middle" class="s">hoje: só /health</text><rect x="335" y="20" width="190" height="200" rx="8" class="ex"/><text x="430" y="42" text-anchor="middle" class="t b">Domínio (Python)</text><rect x="350" y="55" width="160" height="32" rx="4" class="chip"/><text x="430" y="75" text-anchor="middle" class="t">Grafo do galpão</text><rect x="350" y="95" width="160" height="32" rx="4" class="chip"/><text x="430" y="115" text-anchor="middle" class="t">Prioridade P(i)</text><rect x="350" y="135" width="160" height="32" rx="4" class="chip"/><text x="430" y="155" text-anchor="middle" class="t">Menor caminho</text><rect x="350" y="175" width="160" height="32" rx="4" class="chip"/><text x="430" y="195" text-anchor="middle" class="t">Simulador</text><rect x="560" y="62" width="110" height="90" rx="6" class="pa"/><text x="615" y="104" text-anchor="middle" class="t b">PostgreSQL</text><text x="615" y="121" text-anchor="middle" class="s">sem uso ainda</text><rect x="695" y="30" width="125" height="70" rx="6" class="ex"/><text x="757.5" y="62" text-anchor="middle" class="t b">Dashboard</text><text x="757.5" y="79" text-anchor="middle" class="s">simula no navegador</text><rect x="695" y="120" width="125" height="70" rx="6" class="ex"/><text x="757.5" y="152" text-anchor="middle" class="t b">Site 3D</text><text x="757.5" y="169" text-anchor="middle" class="s">só ilustração</text><rect x="335" y="250" width="190" height="44" rx="6" class="ref"/><text x="430" y="277" text-anchor="middle" class="t b">Protótipo JS (referência)</text><line x1="140" y1="65" x2="175" y2="100" stroke="#555" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#pt)"/><line x1="140" y1="155" x2="175" y2="115" stroke="#555" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#pt)"/><line x1="295" y1="107" x2="335" y2="107" stroke="#555" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#pt)"/><line x1="525" y1="107" x2="560" y2="107" stroke="#555" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#pt)"/><line x1="525" y1="36" x2="695" y2="48" stroke="#555" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#pt)"/><line x1="430" y1="220" x2="430" y2="250" stroke="#555" stroke-width="2" marker-end="url(#pt)" marker-start="url(#pt)"/><text x="440" y="240" class="s">28 testes de conformidade</text></svg><figcaption>Figura 3. Arquitetura. Traço contínuo: existe e foi testado. Tracejado longo: existe parcialmente. Tracejado curto cinza: planejado.</figcaption></figure>
+<h2>Camadas do backend</h2>
+<table><tr><th>Camada</th><th>Responsabilidade</th><th>Estado</th></tr>
+<tr><td><code>app/dominio/</code></td><td>Layout, materiais, grafo, prioridade e simulador. Python puro, sem FastAPI nem banco</td><td>Pronto, com 28 testes</td></tr>
+<tr><td><code>app/main.py</code></td><td>API FastAPI</td><td>Só <code>GET /health</code></td></tr>
+<tr><td>Banco</td><td>PostgreSQL 16 em container (Docker Compose)</td><td>Sobe com healthcheck; a API ainda não o usa</td></tr>
+<tr><td>Dashboard</td><td>Painel do coordenador</td><td>Funciona, simulando no navegador com o JS</td></tr>
+<tr><td>Site 3D</td><td>Ilustração do algoritmo</td><td>Independente da API, em JS</td></tr></table>
+<h2>Endpoints planejados (ainda não implementados)</h2>
+<table><tr><th>Grupo</th><th>Endpoint</th><th>Função</th></tr>
+<tr><td>Layout</td><td><code>POST /layouts/importar</code>, <code>POST /layouts</code></td><td>Prévia da interpretação de um arquivo de endereços e gravação do layout versionado</td></tr>
+<tr><td>Tarefas</td><td><code>POST /tarefas</code></td><td>Palete que chegou ao recebimento</td></tr>
+<tr><td>Decisão</td><td><code>GET /ordem</code>, <code>POST /decisoes/proxima</code></td><td>Fila ordenada por P(i); tarefa e rota para uma empilhadeira livre</td></tr>
+<tr><td>Eventos</td><td><code>POST /eventos</code></td><td>Empilhadeira começou ou terminou de operar (atualiza o grafo)</td></tr>
+<tr><td>Simulação</td><td><code>POST /simulacoes</code>, <code>GET /simulacoes/{id}</code></td><td>Simulação assíncrona e métricas</td></tr></table>
+<p>As integrações com <b>SAP, TOTVS e Databricks</b> são uma <b>proposta</b>: não existem no protótipo, e hoje os dados vêm de um gerador com semente.</p>
+</section>
+
+<section>
+<h1>8. Fluxo de dados</h1>
+<table><tr><th>Entrada</th><th>Processamento</th><th>Saída</th></tr>
+<tr><td>Layout (ruas, profundidade, distâncias, tempos)<br><br>Materiais com endereço fixo e curva ABC<br><br>Tarefas: palete que chegou e quando<br><br>Pesos w₁, w₂, w₃<br><br>Eventos de ocupação (quem opera onde)</td>
+<td>1. Construir o grafo a partir do layout<br><br>2. Atualizar o estado dos nós a cada evento<br><br>3. Filtrar elegíveis (precedência por profundidade)<br><br>4. Pontuar com P(i)<br><br>5. Calcular o menor caminho</td>
+<td>Ordem de prioridade (lista numerada)<br><br>Rota por empilhadeira<br><br>Métricas de uma simulação (tempo total, ciclo, esperas, bloqueios)<br><br>Painel do coordenador</td></tr></table>
+<h2>Endereços (ideia em desenvolvimento)</h2>
+<p>O layout pode ser derivado de um arquivo de endereços no formato <code>rua.coluna.nivel.bin</code>: a <b>rua</b> vira um beco, a <b>coluna</b> a posição de profundidade, o <b>nível</b> a elevação e o <b>bin</b> o lado ou vão. O endereço dá a topologia, mas não a geometria (distâncias, local do recebimento e da travessa), que entraria como parâmetros com valores padrão. O formato real do endereço do depósito ainda precisa ser confirmado.</p>
+</section>
+
+<section>
+<h1>9. Garantia de qualidade</h1>
+<p>O protótipo em JavaScript é a <b>referência</b>. O domínio em Python o reproduz, e um teste de conformidade compara os dois:</p>
+<ul>
+<li>o <b>gerador de números aleatórios</b> (mesmos valores a partir da mesma semente);</li>
+<li>o <b>catálogo</b> de materiais e as <b>tarefas</b> geradas;</li>
+<li>as <b>rotas</b> (caminho, tempo e distância);</li>
+<li>16 <b>simulações completas</b> (variando semente, volume, número de operadores 1, 3 e 5 e política): métricas, ordem de conclusão e instantes de início e fim das tarefas <b>idênticos</b>.</li></ul>
+<p>Ao todo são <b>28 testes</b>, executados em container. Se o algoritmo mudar em um lado, é preciso mudar no outro e regenerar a referência.</p>
+<h2>Como executar</h2>
+<pre>docker compose run --rm --no-deps api pytest -q     # testes de conformidade
+docker compose up --build                            # API + PostgreSQL
+node backend/tests/gerar_golden.js                   # regenera a referência a partir do JS
+node apresentacao/gerar_dados.js                     # regenera os dados dos slides (cerca de 1 min)</pre>
+</section>
+
+<section>
+<h1>10. Resultados e limites da conclusão</h1>
+<p>Simulação de 30 dias, 5 empilhadeiras, mesmos paletes nas três formas de decidir. “Slotline padrão” usa w₁ = w₂ = w₃ = 0,5; “foco no giro” usa w₁ = 0,9, w₂ = 0,1, w₃ = 0,5 e desliga a precedência. ▼ é redução, ▲ é aumento em relação à operação atual.</p>
+<h2>Dia típico: 80 mil a 110 mil peças (média de 94 mil, cerca de 113 paletes por dia)</h2>
+<table class="res"><tr><th>Indicador</th><th>Operação atual</th><th>Slotline padrão</th><th>Slotline foco no giro</th></tr><tr><td>Tempo para guardar tudo</td><td>32,4 min</td><td>38,8 min <span class="ruim">▲ 20%</span></td><td>37,7 min <span class="ruim">▲ 16%</span></td></tr><tr><td>Tempo médio por palete (da chegada ao endereço)</td><td>16,0 min</td><td>17,9 min <span class="ruim">▲ 12%</span></td><td>15,6 min <span class="bom">▼ 2%</span></td></tr><tr><td>Itens de alto giro (curva A)</td><td>15,8 min</td><td>16,3 min <span class="ruim">▲ 3%</span></td><td>5,2 min <span class="bom">▼ 67%</span></td></tr><tr><td>Tempo perdido esperando a rua (soma dos operadores)</td><td>26,9 min</td><td>57,8 min <span class="ruim">▲ 115%</span></td><td>49,4 min <span class="ruim">▲ 84%</span></td></tr></table>
+<h2>Pico da estiagem: 200 mil peças (240 paletes por dia)</h2>
+<table class="res"><tr><th>Indicador</th><th>Operação atual</th><th>Slotline padrão</th><th>Slotline foco no giro</th></tr><tr><td>Tempo para guardar tudo</td><td>68,8 min</td><td>89,6 min <span class="ruim">▲ 30%</span></td><td>83,8 min <span class="ruim">▲ 22%</span></td></tr><tr><td>Tempo médio por palete (da chegada ao endereço)</td><td>34,2 min</td><td>40,5 min <span class="ruim">▲ 18%</span></td><td>34,8 min <span class="ruim">▲ 2%</span></td></tr><tr><td>Itens de alto giro (curva A)</td><td>34,2 min</td><td>37,2 min <span class="ruim">▲ 9%</span></td><td>9,8 min <span class="bom">▼ 71%</span></td></tr><tr><td>Tempo perdido esperando a rua (soma dos operadores)</td><td>56,0 min</td><td>159,3 min <span class="ruim">▲ 184%</span></td><td>126,7 min <span class="ruim">▲ 126%</span></td></tr></table>
+<div class="alerta"><b>Leitura honesta.</b> O Slotline acelera muito os itens de alto giro (principalmente com foco no giro), mas <b>aumenta o tempo total do dia e o tempo de espera</b>, e piora mais com volume alto. A regra de precedência sozinha não reduz a espera: a empilhadeira do fundo fica presa na saída. O ganho vem do giro, não da espera.</div>
+<h2>Hipóteses que condicionam esses números</h2>
+<ul>
+<li><b>Peças por palete:</b> cerca de 833, valor derivado de 100 mil peças ≈ 24 paletes por operador × 5 operadores. Não é um dado medido.</li>
+<li><b>Chegada:</b> todos os paletes do dia entram na fila na primeira janela de 60 s (pior caso). Em um teste exploratório com a chegada espalhada por 1 hora, não houve diferença entre as políticas, porque quase não se forma fila. O Slotline só faz diferença quando há fila.</li>
+<li><b>Layout genérico</b> (4 ruas × 8 posições) e tempos estimados: os números mostram que o método é coerente, mas <b>não medem o ganho de um centro logístico real</b>.</li></ul>
+</section>
+
+<section>
+<h1>11. Limitações e próximos passos</h1>
+<table><tr><th>Limitação atual</th><th>Próximo passo</th></tr>
+<tr><td>Grafo em árvore: a rota é única e o peso dinâmico não a altera</td><td>Incluir a travessa de fundo (T2) para existirem desvios e saídas</td></tr>
+<tr><td>A precedência por profundidade não evita que o operador do fundo fique preso na saída</td><td>Prever o <b>conflito de saída</b> na pontuação</td></tr>
+<tr><td>Layout fixo: 4 ruas, mesma profundidade em todas</td><td>Interpretar endereços <code>rua.coluna.nivel.bin</code> e permitir profundidade por rua</td></tr>
+<tr><td>Dados sintéticos e pesos w₁, w₂, w₃ sem calibração</td><td>Calibrar com dados de um centro logístico real</td></tr>
+<tr><td>API com um único endpoint e banco sem uso</td><td>Endpoints de layout, tarefas, decisão, eventos e simulação, com persistência no PostgreSQL</td></tr>
+<tr><td>Sem integração com sistemas de origem</td><td>Adaptadores SAP, TOTVS e Databricks (propostos)</td></tr></table>
+<p>Este documento descreve o estado real do projeto em 26/11/2026. O que está marcado como planejado ou proposto ainda não existe no código.</p>
+</section>
+</body></html>
